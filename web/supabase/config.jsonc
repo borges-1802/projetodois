@@ -341,8 +341,7 @@
     // No projeto da nuvem, ligar em Authentication > Hooks > Before User Created.
     "hook": {
       "before_user_created": {
-        // Liga na #9, quando a função private.before_user_created existir.
-        "enabled": false,
+        "enabled": true,
         "uri": "pg-functions://postgres/private/before_user_created"
       }
     },
