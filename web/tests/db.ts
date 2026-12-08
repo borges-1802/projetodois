@@ -52,34 +52,38 @@ export async function createAllowedUser(db: Db, label: string) {
   return { id, email };
 }
 
-// Executa fn como um usuário logado (papel authenticated, auth.uid() = userId),
-// do mesmo jeito que o PostgREST faz. Volta para o papel original ao fim.
-export async function asUser<T>(db: Db, userId: string, fn: () => Promise<T>): Promise<T> {
-  await db.query("savepoint as_user");
-  await db.query("set local role authenticated");
-  await db.query("select set_config('request.jwt.claims', $1, true)", [
-    JSON.stringify({ sub: userId, role: "authenticated" }),
-  ]);
+// Executa fn com um papel do Postgres e as claims do JWT, do mesmo jeito que o PostgREST faz.
+// Ao fim, volta ao papel original e apaga as claims: nada "vaza" para o resto do teste.
+// Se fn falhar, desfaz até o savepoint para o erro original não ficar escondido.
+async function asRole<T>(db: Db, role: string, claims: object, fn: () => Promise<T>): Promise<T> {
+  await db.query("savepoint as_role");
+  await db.query(`set local role ${role}`);
+  await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
   try {
-    return await fn();
-  } finally {
+    const result = await fn();
     await db.query("reset role");
-    await db.query("release savepoint as_user").catch(() => {});
+    await db.query("select set_config('request.jwt.claims', '{}', true)");
+    await db.query("release savepoint as_role");
+    return result;
+  } catch (error) {
+    await db.query("rollback to savepoint as_role").catch(() => {});
+    throw error;
   }
 }
 
-export async function asAnon<T>(db: Db, fn: () => Promise<T>): Promise<T> {
-  await db.query("savepoint as_anon");
-  await db.query("set local role anon");
-  await db.query("select set_config('request.jwt.claims', $1, true)", [
-    JSON.stringify({ role: "anon" }),
-  ]);
-  try {
-    return await fn();
-  } finally {
-    await db.query("reset role");
-    await db.query("release savepoint as_anon").catch(() => {});
-  }
+// Usuário logado: papel authenticated e auth.uid() = userId.
+export function asUser<T>(db: Db, userId: string, fn: () => Promise<T>): Promise<T> {
+  return asRole(db, "authenticated", { sub: userId, role: "authenticated" }, fn);
+}
+
+// Visitante sem login.
+export function asAnon<T>(db: Db, fn: () => Promise<T>): Promise<T> {
+  return asRole(db, "anon", { role: "anon" }, fn);
+}
+
+// Chave de serviço (só no servidor): ignora o RLS.
+export function asServiceRole<T>(db: Db, fn: () => Promise<T>): Promise<T> {
+  return asRole(db, "service_role", { role: "service_role" }, fn);
 }
 
 // Espera que a consulta seja recusada pelo banco (permissão negada ou erro de regra).
