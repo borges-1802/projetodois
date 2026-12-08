@@ -49,6 +49,12 @@ describe.skipIf(!databaseUrl)("UC01: perfis", () => {
       expect((await profileOf(db, b.id)).display_name).toHaveLength(60);
     }));
 
+  it("limpa caracteres de controle e espaços do nome vindo do Google", () =>
+    withRollback(async (db) => {
+      const a = await createWithMeta(db, "ana", { full_name: "  Ana\n\tSouza\u0007  " });
+      expect((await profileOf(db, a.id)).display_name).toBe("AnaSouza");
+    }));
+
   it("visitante (anon) não lê perfis", () =>
     withRollback(async (db) => {
       await createAllowedUser(db, "ana");
@@ -103,11 +109,12 @@ describe.skipIf(!databaseUrl)("UC01: perfis", () => {
       });
     }));
 
-  it("recusa nome vazio, só com espaços ou maior que 60", () =>
+  it("recusa nome vazio, só com espaços, maior que 60 ou com caracteres de controle", () =>
     withRollback(async (db) => {
       const a = await createAllowedUser(db, "ana");
       await asUser(db, a.id, async () => {
-        for (const name of ["", "   ", "x".repeat(61)]) {
+        const invalid = ["", "   ", "x".repeat(61), "x".repeat(60) + " ".repeat(500), "Ana\nSouza", "Ana\u0007"];
+        for (const name of invalid) {
           await expectDenied(db, "update public.profiles set display_name = $1 where user_id = $2", [name, a.id]);
         }
       });
