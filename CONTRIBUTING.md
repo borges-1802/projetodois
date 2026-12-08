@@ -1,0 +1,90 @@
+# Como trabalhamos
+
+Todo trabalho segue o mesmo caminho:
+
+```
+issue  →  branch  →  commits pequenos  →  pull request para develop  →  revisão  →  merge
+```
+
+## 1. Issue
+
+Nada começa sem issue. Ela diz **o que** e **por quê**; o PR diz **como**.
+
+- **Título:** descreve o problema ou o resultado em português claro, sem prefixo.
+  Ex.: `Conta Google fora da lista consegue criar usuário`, `Cronômetro na aba Hoje`.
+- **Corpo:** use um dos modelos (Nova issue → escolher modelo). Sempre com **Como validar**.
+- **Labels:** uma de tipo (`bug`, `enhancement`, `segurança`, `decisão`, `documentation`) + uma de área (`banco`, `front`, `servidor`, `infra`, `teste`) + o caso de uso (`UC01`...).
+- **Milestone:** a fase (`Fase 1: base`...).
+- Issue grande vira **sub-issues** (botão "Create sub-issue").
+
+## 2. Branch
+
+Sai sempre da `develop` atualizada.
+
+| Tipo | Quando |
+| --- | --- |
+| `feat/` | Funcionalidade nova |
+| `fix/` | Correção de bug ou falha de segurança |
+| `chore/` | Configuração, dependências, ferramentas |
+| `docs/` | Só documentação |
+| `refactor/` | Muda o código sem mudar o comportamento |
+| `test/` | Só testes |
+
+## 3. Commits
+
+[Conventional Commits](https://www.conventionalcommits.org/pt-br/), em português, minúsculo, no imperativo ou descrevendo o efeito:
+
+```
+tipo(escopo): descrição curta
+```
+
+- **Tipos:** `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci`.
+- **Escopo (opcional):** o caso de uso ou a área: `feat(UC01): ...`, `fix(banco): ...`.
+- Um commit = uma mudança que faz sentido sozinha. Vários commits por PR é normal.
+- Exemplos:
+  - `feat(UC01): tabelas de perfil e grupo com RLS`
+  - `fix(UC01): e-mail bloqueado não entra em loop no login`
+  - `test(UC01): outro usuário não altera o perfil`
+  - `chore: configura vitest para testes de permissão`
+
+Nunca commitar `.env.local`, chaves ou dumps do banco. Antes de commitar, confira com `git status`.
+
+## 4. Pull request
+
+- **Base:** `develop`. A `main` só recebe da `develop` quando uma versão vai para produção.
+- **Título:** igual a um commit: `feat(UC01): login Google com lista permitida`.
+- **Corpo:** o modelo abre sozinho. As seções que importam:
+  - **Links relacionados:** `Closes #12` fecha a issue no merge.
+  - **Objetivo:** o problema e o que o PR faz, em poucas linhas.
+  - **Alterações detalhadas:** por área (Banco, Servidor, Front), citando os arquivos.
+  - **Artefatos:** prints das telas novas e resultado dos testes.
+  - **Como testar?:** checklist que outra pessoa consegue seguir.
+  - **Outras considerações:** o que ficou de fora vira issue nova, citada aqui.
+- PR pequeno. Se passou de ~400 linhas (fora o lockfile), provavelmente são dois.
+
+## 5. Revisão e merge
+
+- Quem abriu não faz o merge sem revisão. Trabalhando sozinho, faça a revisão no dia seguinte, lendo a aba **Files changed** com o checklist abaixo.
+- Comentário de revisão com prioridade: 🔴 bloqueia o merge, 🟡 deveria mudar, 🟢 sugestão.
+- Merge com **Squash and merge** (um commit por PR na `develop`) ou **Create a merge commit** quando os commits contam a história. Apague a branch depois.
+
+### Checklist de revisão
+
+- [ ] Toda tabela nova tem RLS e políticas na mesma migration
+- [ ] Teste de permissão: o outro usuário não lê nem altera
+- [ ] Entrada validada no servidor (Zod)
+- [ ] Nenhuma chave secreta em código de cliente ou no Git
+- [ ] `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test` e `npm.cmd run build` passam
+- [ ] Texto da interface em português, mobile first
+
+## Labels
+
+| Label | Uso |
+| --- | --- |
+| `bug` | Algo não funciona como deveria |
+| `enhancement` | Funcionalidade nova ou melhoria |
+| `segurança` | Falha ou endurecimento de segurança |
+| `decisão` | Precisa de decisão antes de codar |
+| `documentation` | Só documentação |
+| `banco` · `servidor` · `front` · `infra` · `teste` | Área |
+| `UC01` ... `UC40` | Caso de uso |

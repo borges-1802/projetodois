@@ -1,0 +1,10 @@
+# Fins de linha LF no repositório (evita os avisos de CRLF no Windows)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.webp binary
+*.gif binary
+*.pdf binary
+*.woff2 binary
+*.zip binary
