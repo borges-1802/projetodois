@@ -58,7 +58,10 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (isLoggedIn && pathname === "/login") {
-    return redirectTo(request, "/", response);
+    const { data: allowed } = await supabase.rpc("am_i_allowed");
+    if (allowed === true) return redirectTo(request, "/", response);
+    await supabase.auth.signOut();
+    return response;
   }
 
   return response;

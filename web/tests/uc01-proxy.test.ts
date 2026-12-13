@@ -5,6 +5,8 @@ type SetAll = (cookies: { name: string; value: string; options?: object }[], hea
 
 let claims: { sub?: string } | null = null;
 let refreshedCookie: { name: string; value: string } | null = null;
+let allowed: boolean | null = true;
+const signOut = vi.fn();
 
 vi.mock("@supabase/ssr", () => ({
   createServerClient: (_url: string, _key: string, opts: { cookies: { setAll: SetAll } }) => ({
@@ -13,7 +15,13 @@ vi.mock("@supabase/ssr", () => ({
         if (refreshedCookie) opts.cookies.setAll([refreshedCookie], { "Cache-Control": "private, no-store" });
         return { data: { claims } };
       },
+      signOut: async () => {
+        signOut();
+        opts.cookies.setAll([{ name: "sb-teste-auth-token", value: "", options: { maxAge: 0 } }]);
+        return { error: null };
+      },
     },
+    rpc: async () => ({ data: allowed, error: allowed === null ? new Error("falhou") : null }),
   }),
 }));
 
@@ -31,6 +39,8 @@ describe("UC01: proxy das rotas", () => {
   beforeEach(() => {
     claims = null;
     refreshedCookie = null;
+    allowed = true;
+    signOut.mockClear();
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -62,6 +72,31 @@ describe("UC01: proxy das rotas", () => {
     const res = await run("/login");
     expect(res.status).toBe(307);
     expect(location(res)).toBe("/");
+  });
+
+  it("logado e bloqueado em /login é deslogado e vê a tela de login, sem loop", async () => {
+    claims = { sub: "11111111-1111-1111-1111-111111111111" };
+    allowed = false;
+    const res = await run("/login");
+    expect(res.status).toBe(200);
+    expect(location(res)).toBeNull();
+    expect(signOut).toHaveBeenCalledOnce();
+    expect(res.headers.get("set-cookie")).toMatch(/sb-teste-auth-token=;.*Max-Age=0/i);
+  });
+
+  it("se a conferência de e-mail falhar, trata como bloqueado (falha fechada)", async () => {
+    claims = { sub: "11111111-1111-1111-1111-111111111111" };
+    allowed = null;
+    const res = await run("/login");
+    expect(res.status).toBe(200);
+    expect(signOut).toHaveBeenCalledOnce();
+  });
+
+  it("logado e liberado não é deslogado ao passar por /login", async () => {
+    claims = { sub: "11111111-1111-1111-1111-111111111111" };
+    const res = await run("/login");
+    expect(location(res)).toBe("/");
+    expect(signOut).not.toHaveBeenCalled();
   });
 
   it("sem variáveis do Supabase ninguém passa do login (falha fechada)", async () => {
