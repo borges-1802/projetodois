@@ -28,6 +28,11 @@ jobs:
     name: lint-typecheck-build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # Canário da #70: valor fictício, no formato de uma chave secreta do Supabase, que faz o papel da chave
+      # de serviço neste job. Nunca é a chave real. Se ele aparecer no pacote do navegador, o job falha.
+      SUPABASE_SERVICE_ROLE_KEY: sb_secret_ci_canario_0000000000000000
+      SERVICE_KEY_CANARY: sb_secret_ci_canario_0000000000000000
     steps:
       # Actions de terceiros fixadas pelo SHA do commit (o comentário diz a versão).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,6 +51,12 @@ jobs:
           # Sem credencial nenhuma: o build precisa funcionar sem Supabase configurado.
           NEXT_PUBLIC_SUPABASE_URL: ""
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ""
+
+      # #70: o pacote do navegador (.next/static) não pode conter a chave de serviço (nem o canário).
+      - name: Conferir que a chave de serviço não foi para o navegador
+        run: npx vitest run tests/service-key-bundle.test.ts
+        env:
+          BUNDLE_SCAN: "1"
 
   tests:
     name: tests
