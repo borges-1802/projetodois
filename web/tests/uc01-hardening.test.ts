@@ -89,7 +89,8 @@ describe("testes de banco: certificado", () => {
   });
 
   it("banco remoto sem certificado falha fechado, nunca desliga a verificação", () => {
-    expect(() => sslFor(remote, undefined)).toThrow(/TEST_DATABASE_CA/);
+    // "" (e não undefined): undefined ativaria o valor padrão, que lê a TEST_DATABASE_CA do ambiente.
+    expect(() => sslFor(remote, "")).toThrow(/TEST_DATABASE_CA/);
   });
 
   it("certificado inexistente dá erro claro, não ENOENT", () => {
