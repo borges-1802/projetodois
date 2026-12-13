@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Plataforma de Estudos (web)
 
-## Getting Started
+Next.js 16 + Supabase.
 
-First, run the development server:
+## Rodar
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```powershell
+npm.cmd install
+copy .env.example .env.local 
+npm.cmd run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Comandos úteis: `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test`, `npm.cmd run build`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Configurar o Supabase (uma vez)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Crie um projeto em supabase.com e copie **Project URL** e **Publishable key** para o `.env.local`.
+2. Aplique as migrations de `supabase/migrations`. Rode de dentro de `web/` e use `--remote`; sem ele, a CLI tenta o Supabase local:
+   ```powershell
+   npx.cmd supabase login
+   npx.cmd supabase link --project-ref <ref-do-projeto>
+   npx.cmd supabase db push --remote
+   ```
+3. **Authentication > Sign In / Providers**: ligue **Google** (Client ID e Secret do Google Cloud Console) e desligue **Email**.
+4. **Authentication > URL Configuration**: Site URL `http://localhost:3000` e Redirect URL `http://localhost:3000/auth/callback` (depois, as da Vercel).
+5. **Authentication > Hooks > Before User Created**: tipo Postgres, função `private.before_user_created`.
+6. Libere os e-mails no **SQL Editor**:
+   ```sql
+   insert into private.allowed_emails (email) values ('pessoa1@gmail.com'), ('pessoa2@gmail.com');
+   ```
+   Bloquear sem apagar: `update private.allowed_emails set blocked_at = now() where email = '...';`
 
-## Learn More
+## Testes de permissão
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Rodam direto no Postgres, cada teste numa transação desfeita no fim. Use um banco de **teste**:
+crie `.env.test.local` com `TEST_DATABASE_URL` (Supabase local via `npx.cmd supabase start`, que exige Docker, ou um projeto Supabase só para testes). Sem a variável, os testes são pulados.
