@@ -3,7 +3,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
-import { assertSupabaseEnv, supabasePublishableKey, supabaseUrl } from "./env";
+import { assertSupabaseEnv, cookieOptions, supabasePublishableKey, supabaseUrl } from "./env";
 
 
 export async function createClient() {
@@ -12,6 +12,7 @@ export async function createClient() {
   assertSupabaseEnv();
 
   return createServerClient(supabaseUrl, supabasePublishableKey, {
+    cookieOptions,
     cookies: {
       getAll() {
         return cookieStore.getAll();
