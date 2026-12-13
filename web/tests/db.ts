@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { Client } from "pg";
 
 // Utilitários para testar RLS direto no Postgres.
@@ -8,10 +9,23 @@ export const databaseUrl = process.env.TEST_DATABASE_URL;
 
 export type Db = Client;
 
-// Supabase na nuvem exige SSL; o Supabase local (127.0.0.1) não usa.
-function sslFor(url: string | undefined) {
+// Supabase na nuvem exige SSL e a conexão confere o certificado do servidor com o certificado raiz do
+// Supabase (TEST_DATABASE_CA). O Supabase local (127.0.0.1) não usa SSL.
+export function sslFor(url: string | undefined, caPath = process.env.TEST_DATABASE_CA) {
   if (!url || /@(127\.0\.0\.1|localhost)[:/]/.test(url)) return undefined;
-  return { rejectUnauthorized: false };
+  if (!caPath) {
+    throw new Error(
+      "Banco de teste remoto sem certificado: defina TEST_DATABASE_CA com o caminho do certificado raiz " +
+        "(Supabase > Project Settings > Database > SSL Configuration > Download certificate).",
+    );
+  }
+  let ca: string;
+  try {
+    ca = readFileSync(caPath, "utf8");
+  } catch {
+    throw new Error(`TEST_DATABASE_CA aponta para um arquivo que não pôde ser lido: ${caPath}`);
+  }
+  return { ca, rejectUnauthorized: true };
 }
 
 export async function withRollback(fn: (db: Db) => Promise<void>) {

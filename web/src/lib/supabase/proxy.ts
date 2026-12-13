@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isSupabaseConfigured, supabasePublishableKey, supabaseUrl } from "./env";
+import { cookieOptions, isSupabaseConfigured, supabasePublishableKey, supabaseUrl } from "./env";
 
 const PUBLIC_PATHS = ["/login", "/auth/callback"];
 
@@ -21,7 +21,8 @@ function redirectTo(request: NextRequest, pathname: string, from: NextResponse) 
   return redirect;
 }
 
-// Renova a sessão do Supabase a cada requisição e manda visitantes para o login. A checagem de e-mail liberado é feita no callback e pelo RLS em toda consulta.
+// Renova a sessão do Supabase a cada requisição e manda visitantes para o login. O e-mail liberado é conferido
+// no callback, ao abrir /login com sessão (quem foi bloqueado depois é deslogado aqui) e pelo RLS em toda consulta.
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -31,6 +32,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   const supabase = createServerClient(supabaseUrl, supabasePublishableKey, {
+    cookieOptions,
     cookies: {
       getAll() {
         return request.cookies.getAll();
