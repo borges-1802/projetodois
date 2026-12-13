@@ -29,6 +29,11 @@ async function Greeting() {
   return (
     <header className="flex items-center justify-between">
       <h1 className="text-xl font-semibold">Olá, {profile.display_name}</h1>
+      <form action="/auth/signout" method="post">
+        <button type="submit" className="rounded-lg px-3 py-2 text-sm text-foreground/70 hover:bg-foreground/5">
+          Sair
+        </button>
+      </form>
     </header>
   );
 }
