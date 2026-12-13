@@ -36,9 +36,11 @@ function hasServiceRoleJwt(text: string): boolean {
   return false;
 }
 
-export function scanForServiceKey(dir: string, canary?: string): Leak[] {
+// `include` permite varrer só parte de uma pasta (ex.: em .next/server/app, só o que o navegador recebe).
+export function scanForServiceKey(dir: string, canary?: string, include?: (file: string) => boolean): Leak[] {
   const leaks: Leak[] = [];
   for (const file of listFiles(dir)) {
+    if (include && !include(file)) continue;
     const text = readFileSync(file, "utf8");
     if (canary && text.includes(canary)) leaks.push({ file, kind: "canário" });
     if (SB_SECRET.test(text)) leaks.push({ file, kind: "sb_secret" });

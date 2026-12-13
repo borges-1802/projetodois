@@ -8,6 +8,10 @@ import { CANARY_ENV, listFiles, scanForServiceKey } from "./bundle-scan";
 
 const SRC = join(__dirname, "..", "src");
 const STATIC = join(__dirname, "..", ".next", "static");
+const SERVER_APP = join(__dirname, "..", ".next", "server", "app");
+
+// Em .next/server/app, tudo que não é JavaScript (html, rsc, meta, body...) é conteúdo servido ao navegador.
+const sentToBrowser = (file: string) => !/\.(js|map|nft\.json)$/.test(file);
 
 // Nomes das variáveis que guardam a chave de serviço (formato novo e antigo do Supabase).
 const SERVICE_KEY_NAMES = /SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY|SERVICE_ROLE|sb_secret_/;
@@ -98,5 +102,19 @@ describe.runIf(process.env.BUNDLE_SCAN)("Segurança: pacote do navegador do buil
 
     const leaks = scanForServiceKey(STATIC, canary);
     expect(leaks.map((l) => `${relative(STATIC, l.file)} (${l.kind})`)).toEqual([]);
+  });
+
+  // Páginas pré-renderizadas (.html, .rsc, ...) também são enviadas ao navegador: um componente de servidor
+  // que imprima a chave na tela a deixaria ali, fora de .next/static. Os .js de .next/server/app são código do
+  // servidor e não vão ao navegador.
+  it("as páginas pré-renderizadas também não contêm a chave de serviço", () => {
+    const canary = process.env[CANARY_ENV];
+    expect(canary, `${CANARY_ENV} precisa estar definido no build do CI`).toBeTruthy();
+
+    const files = listFiles(SERVER_APP).filter(sentToBrowser);
+    expect(files.some((f) => f.endsWith(".html")), "nenhuma página .html pré-renderizada encontrada").toBe(true);
+
+    const leaks = scanForServiceKey(SERVER_APP, canary, sentToBrowser);
+    expect(leaks.map((l) => `${relative(SERVER_APP, l.file)} (${l.kind})`)).toEqual([]);
   });
 });
