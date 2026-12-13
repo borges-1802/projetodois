@@ -1,0 +1,89 @@
+name: CI
+
+# Repositório público: sem segredos, sem pull_request_target e com permissão mínima.
+# Os testes de banco rodam no Supabase local (Docker do runner), nunca em projeto da nuvem.
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: web
+
+env:
+  # Node 24 (LTS): combina com @types/node ^24 do projeto.
+  NODE_VERSION: "24"
+
+jobs:
+  app:
+    # Nomes simples e sem acento: o ruleset da #64 exige a verificação por este nome.
+    name: lint-typecheck-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Actions de terceiros fixadas pelo SHA do commit (o comentário diz a versão).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+        env:
+          # Sem credencial nenhuma: o build precisa funcionar sem Supabase configurado.
+          NEXT_PUBLIC_SUPABASE_URL: ""
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ""
+
+  tests:
+    name: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+
+      # Supabase local pela CLI fixada no package-lock. Aplica as migrations de supabase/migrations.
+      # Só sobem o banco, a autenticação e a API; o resto não é usado pelos testes.
+      - name: Subir o Supabase local
+        run: npx supabase start -x studio,mailpit,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor
+        env:
+          # Valores fictícios: o config.jsonc exige as variáveis do Google, mas o login real não roda aqui.
+          SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ci-cliente-ficticio
+          SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ci-segredo-ficticio
+
+      - run: npm test
+        env:
+          # Banco local descartável: usuário e senha padrão da CLI, sem valor de produção ou de teste na nuvem.
+          TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
+      # Só para diagnóstico quando algo falha. O Supabase local usa chaves públicas e fictícias.
+      - name: Diagnóstico do Supabase local
+        if: failure()
+        run: |
+          npx supabase status || true
+          docker ps -a
+          for c in $(docker ps -aq); do echo "=== $(docker inspect -f '{{.Name}}' "$c")"; docker logs --tail 40 "$c" 2>&1; done
+
+      - name: Parar o Supabase local
+        if: always()
+        run: npx supabase stop --no-backup
