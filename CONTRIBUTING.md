@@ -35,16 +35,16 @@ Sai sempre da `develop` atualizada.
 [Conventional Commits](https://www.conventionalcommits.org/pt-br/), em português, minúsculo, no imperativo ou descrevendo o efeito:
 
 ```
-tipo(escopo): descrição curta
+tipo: descrição curta
 ```
 
 - **Tipos:** `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci`.
-- **Escopo (opcional):** o caso de uso ou a área: `feat(UC01): ...`, `fix(banco): ...`.
+- **Sem escopo.** O caso de uso e a issue ficam no PR (`Closes #N`), não no título do commit.
 - Um commit = uma mudança que faz sentido sozinha. Vários commits por PR é normal.
 - Exemplos:
-  - `feat(UC01): tabelas de perfil e grupo com RLS`
-  - `fix(UC01): e-mail bloqueado não entra em loop no login`
-  - `test(UC01): outro usuário não altera o perfil`
+  - `feat: cria as tabelas de perfil e grupo com RLS`
+  - `fix: encerra a sessão de e-mail bloqueado sem loop`
+  - `test: cobre a validação de fuso e foto do perfil`
   - `chore: configura vitest para testes de permissão`
 
 Nunca commitar `.env.local`, chaves ou dumps do banco. Antes de commitar, confira com `git status`.
@@ -52,7 +52,7 @@ Nunca commitar `.env.local`, chaves ou dumps do banco. Antes de commitar, confir
 ## 4. Pull request
 
 - **Base:** `develop`. A `main` só recebe da `develop` quando uma versão vai para produção.
-- **Título:** igual a um commit: `feat(UC01): login Google com lista permitida`.
+- **Título:** igual a um commit, sem escopo: `feat: login com Google e lista permitida`.
 - **Corpo:** o modelo abre sozinho. As seções que importam:
   - **Links relacionados:** `Closes #12` fecha a issue no merge.
   - **Objetivo:** o problema e o que o PR faz, em poucas linhas.
