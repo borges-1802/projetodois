@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
+  // Sem cacheComponents/PPR de propósito: o CSP com nonce (#53) exige renderização dinâmica em todas as páginas.
   poweredByHeader: false,
   async headers() {
     return [
@@ -17,7 +17,6 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {

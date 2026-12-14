@@ -101,7 +101,7 @@ describe.skipIf(!databaseUrl)("UC02: validação do perfil (#17)", () => {
         }
       });
       expect((await profileOf(db, a.id)).avatar_url).toBeNull();
-    }));
+    }), 90_000); // ~90 idas ao banco: no projeto de teste da nuvem passa de 20 s (limite global)
 
   it("foto inválida também é recusada para quem não passa pelo RLS (dono do banco)", () =>
     withRollback(async (db) => {
