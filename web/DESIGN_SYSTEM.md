@@ -1,0 +1,117 @@
+# Sistema visual
+
+App de estudos. Mobile first, Tailwind v4, **dark first**: o tema escuro é a identidade original do app e a única implementada. O claro entra depois, como variante. Os valores dos dois temas ficam aqui; o código só tem o escuro (`src/app/globals.css`).
+
+O teste `tests/design-tokens.test.ts` lê o `globals.css` e falha se um par de cores perder contraste ou se uma regra de tamanho for quebrada.
+
+## Fundamentos de conteúdo
+
+- Maiúscula só na primeira palavra (caixa de frase). Sem emoji e sem ponto de exclamação em avisos.
+- Todo texto de usuário e de IA entra como texto puro. Nenhum componente aceita HTML (nada de `dangerouslySetInnerHTML`; o conteúdo dos componentes é `string`).
+
+## Cores
+
+| Token | Escuro (em uso) | Claro (a validar) |
+| --- | --- | --- |
+| `surface-page` | `#0F1028` | `#F7F5FC` |
+| `surface` | `#191B3A` | `#FFFFFF` |
+| `surface-inset` | `#23264B` | `#EFEBFA` |
+| `line` | `#2E3160` | `#DDD7F0` |
+| `line-strong` | `#7378B5` | `#7C76A8` |
+| `ink` | `#ECEBFA` | `#1A1340` |
+| `ink-muted` | `#A9A7C9` | `#5B5784` |
+| `primary` | `#7C3AED` | `#7C3AED` |
+| `on-primary` | `#FFFFFF` | `#FFFFFF` |
+| `primary-text` | `#C4B5FD` | `#6D28D9` |
+| `accent` | `#EC4899` | `#DB2777` |
+| `on-accent` | `#0F1028` | `#FFFFFF` |
+| `accent-text` | `#F9A8D4` | `#BE185D` |
+| `focus` | `#C4B5FD` | `#6D28D9` |
+| `user-one` | `#3B82F6` | `#3B82F6` |
+| `user-one-text` | `#93C5FD` | `#1D4ED8` |
+| `user-one-tint` | `#1E3055` | `#DBEAFE` |
+| `user-two` | `#EC4899` | `#DB2777` |
+| `user-two-text` | `#F9A8D4` | `#BE185D` |
+| `user-two-tint` | `#3A1F4A` | `#FCE7F3` |
+| `success-text` / `-tint` | `#6EE7B7` / `#12372E` | `#047857` / `#D1FAE5` |
+| `warning-text` / `-tint` | `#FCD34D` / `#3A2E0F` | `#92400E` / `#FEF3C7` |
+| `danger-text` / `-tint` | `#FCA5A5` / `#4A1D26` | `#B91C1C` / `#FEE2E2` |
+
+
+| Token | Escuro | Claro |
+| --- | --- | --- |
+| `subject-sky` | `#7DD3FC` | `#0369A1` |
+| `subject-teal` | `#5EEAD4` | `#0F766E` |
+| `subject-emerald` | `#86EFAC` | `#15803D` |
+| `subject-lime` | `#BEF264` | `#4D7C0F` |
+| `subject-amber` | `#FCD34D` | `#B45309` |
+| `subject-orange` | `#FDBA74` | `#C2410C` |
+| `subject-coral` | `#FCA5A5` | `#DC2626` |
+| `subject-slate` | `#CBD5E1` | `#475569` |
+
+### Regras de uso
+
+- **`primary` é ação** (roxo) e **`accent` é afeto** (rosa). A pessoa 1 (azul, `user-one`) e a pessoa 2 (rosa, `user-two`) são **identidade**, separada do afeto: um toque usa `accent`, nunca a cor de quem enviou.
+- **Texto colorido** usa só `primary-text`, `accent-text`, `user-one-text` e `user-two-text`. Nunca `primary`, `accent`, `user-one` ou `user-two` como cor de texto.
+- **Contorno, ícone e controle roxo** usam `primary-text`. O `primary` cheio sobre `surface` dá 2,93:1 (abaixo de 3:1); ele serve de **fundo de botão** com `on-primary` por cima (5,7:1).
+- **Cor nunca é o único sinal.** `user-one` e `user-two` têm luminância parecida e o roxo fica entre os dois: sempre junto da inicial do nome no avatar e de posição fixa no cartão do Juntos.
+- **Cor de matéria** é para ponto, barra e anel. O nome da matéria continua em `ink`.
+- **Cores saturadas em área pequena** (anel, ponto, botão). Áreas maiores usam os `*-tint`.
+- **Elevação por luminosidade**, sem sombra: quanto mais alto o elemento, mais claro o fundo (`surface-page` → `surface` → `surface-inset`). Bordas discretas com `line`; `line` é decorativa, e campo de formulário usa `line-strong` (3:1).
+- Texto principal em `ink` (nunca branco puro no corpo).
+- Estilo vem de classes e variáveis CSS. Evite `style` inline gerado em execução: o CSP da #53 não o aceita sem nonce.
+
+### Contraste medido (WCAG 2.x)
+
+Escuro: todos os pares do teste passam (texto 4,5:1; contorno, foco e identidades 3:1).
+
+Claro, **pendente antes de liberar** (não bloqueia o desenvolvimento do escuro):
+
+- `subject-coral` sobre `surface-page` dá 4,47:1.
+- `subject-emerald`, `lime`, `amber`, `orange` e `coral` sobre `surface-inset` ficam entre 4,1 e 4,4:1.
+- Saídas: usar a cor de matéria só como preenchimento, ou escurecer essas cores no claro.
+
+## Tipografia
+
+Títulos em **Sora** (`font-display`), todo o resto em **DM Sans**. As duas são empacotadas no build (`next/font`), sem pedir nada ao Google em tempo de execução. Sora é larga: no celular o maior título é `title-lg`.
+
+| Token | Tamanho | Fonte | Peso |
+| --- | --- | --- | --- |
+| `display-xl` | 36px | Sora | 700 |
+| `title-lg` | 28px | Sora | 700 |
+| `title` | 22px | Sora | 600 |
+| `heading` | 18px | Sora | 600 |
+| `body-lg` | 17px | DM Sans | 400 |
+| `body` | 15px | DM Sans | 400 |
+| `body-strong` | 15px | DM Sans | 600 |
+| `caption` | 13px | DM Sans | 400 |
+| `label` | 14px | DM Sans | 600 |
+| `timer-xl` | 56px | DM Sans | 700 |
+| `timer` | 32px | DM Sans | 700 |
+
+- Corpo nunca abaixo de 15px; legenda nunca abaixo de 13px.
+- Cronômetros (`text-timer-xl`, `text-timer`) sempre com `font-variant-numeric: tabular-nums`.
+- Campos (`input`, `select`, `textarea`) com 16px: o iOS dá zoom abaixo disso.
+- Uso: `font-display text-title-lg` para um título; `text-body`, `text-caption` e `text-label` para o resto.
+
+## Cantos e espaço
+
+| Token | Valor | Uso |
+| --- | --- | --- |
+| `radius-md` | 12px | botões e campos |
+| `radius-lg` | 16px | cartões |
+| `radius-xl` | 24px | destaque e folha inferior |
+| `radius-hero` | 32px | aberturas |
+| `radius-pill` | 9999px | chips e pílulas |
+
+Espaço em escala de 4px, `space-1` (4px) a `space-12` (48px). Margem lateral do celular `space-4`; padding de cartão `space-5`.
+
+## Celular e PWA
+
+- `theme-color` e `background_color` do manifest (#48) em `#0F1028`; `color-scheme: dark`. Testar em iPhone real (barra de status e tela de abertura).
+- `viewport-fit=cover` já está ligado: a barra inferior das abas usa `env(safe-area-inset-bottom)`.
+- Alvo de toque de pelo menos 44px (`min-h-11`). Foco visível em todo componente (`:focus-visible`). Animações respeitam `prefers-reduced-motion`.
+
+## Tema claro (futuro)
+
+Não há seletor de tema, cookie, script de inicialização nem coluna no banco. Quando o claro estiver validado: Escuro, Claro e Sistema em **Eu > Aparência**, guardado no próprio aparelho. Os tokens já são variáveis CSS (`--surface-page` etc.), então o claro será um segundo bloco de valores, sem reescrever componentes. As pendências de contraste acima precisam estar resolvidas antes de liberar.
