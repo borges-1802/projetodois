@@ -68,6 +68,14 @@ describe("design system: tema escuro", () => {
     expect(contrast(t("on-accent"), t("accent"))).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("ink e ink-muted têm 4,5:1 sobre os tints das identidades (tela Dois lados)", () => {
+    for (const tint of ["user-one-tint", "user-two-tint"]) {
+      for (const name of ["ink", "ink-muted"]) {
+        expect(contrast(t(name), t(tint)), `${name} em ${tint}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   it("borda forte, foco, identidades e primary-text (contorno e ícone) têm 3:1 em page e surface", () => {
     for (const surface of ["surface-page", "surface"]) {
       for (const name of ["line-strong", "focus", "primary-text", "user-one", "user-two", "accent"]) {

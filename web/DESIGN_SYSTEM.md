@@ -99,12 +99,24 @@ Títulos em **Sora** (`font-display`), todo o resto em **DM Sans**. As duas são
 | Token | Valor | Uso |
 | --- | --- | --- |
 | `radius-md` | 12px | botões e campos |
-| `radius-lg` | 16px | cartões |
+| `radius-lg` | 16px | folhas e superfícies grandes (não há cartão com borda: ver "Superfícies e listas") |
 | `radius-xl` | 24px | destaque e folha inferior |
 | `radius-hero` | 32px | aberturas |
 | `radius-pill` | 9999px | chips e pílulas |
 
-Espaço em escala de 4px, `space-1` (4px) a `space-12` (48px). Margem lateral do celular `space-4`; padding de cartão `space-5`.
+Espaço em escala de 4px, `space-1` (4px) a `space-12` (48px). Margem lateral do celular `space-4`; padding de ficha `space-5`.
+
+## Superfícies e listas
+
+**Não há cartão genérico** (caixa com borda fina e canto arredondado): ficou com cara de app gerado. Três padrões no lugar, com protótipos em `/design` (só em desenvolvimento, `src/app/design/prototypes.tsx`):
+
+| Padrão | Para quê | Como é |
+| --- | --- | --- |
+| **Caderno** | Listas de matérias (#29) e de sessões (#41) | Sem caixa. Margem vertical de 4px na cor da matéria, filete `line` embaixo, nome em Sora (até 2 linhas), tempo à direita com `tabular-nums` e barra fina de progresso. A barra usa classes de largura, nunca `style` inline |
+| **Dois lados** | Aba Juntos (#45) | Tela dividida em duas metades, uma por pessoa, cada uma com o tint da identidade (`user-one-tint`, `user-two-tint`). Cronômetro em `timer-xl`, matéria em `caption`, `StatusPill` com `onTint`. Se o status não está disponível, só nome e "Indisponível", com o texto "Status indisponível no momento.", sem tempo nem matéria, e com o botão de toque (#57). O texto é o mesmo para qualquer causa (ocultou, sem conexão ou outro motivo): a tela nunca revela por que o status não aparece |
+| **Ficha** | Cronômetro e destaques (Hoje, #35) | Cantos quase retos, borda `line`, faixa de 6px na cor da matéria no topo, título em Sora e cronômetro grande |
+
+Regras: elevação por luminosidade (`surface-page` → `surface` → `surface-inset`); `ink` e `ink-muted` já têm 4,5:1 sobre os tints de identidade (o teste confere); listas de interruptores ficam sem fundo; `StatusPill` sobre tint usa `onTint` (fundo da página). Protótipos são só direção: o layout real se confirma com as telas e nomes reais.
 
 ## Celular e PWA
 
