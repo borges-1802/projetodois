@@ -9,7 +9,7 @@ async function LoginError({ searchParams }: Pick<PageProps<"/login">, "searchPar
   const message = loginErrorMessage((await searchParams).error);
   if (!message) return null;
   return (
-    <p role="alert" className="rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
+    <p role="alert" className="rounded-md bg-danger-tint px-4 py-3 text-body text-danger-text">
       {message}
     </p>
   );
@@ -24,12 +24,12 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <CleanUrl />
       <div className="w-full max-w-sm space-y-8 text-center">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold">Plataforma de Estudos</h1>
-          <p className="text-sm text-foreground/60">Entre com sua conta Google.</p>
+          <h1 className="font-display text-title-lg">Plataforma de Estudos</h1>
+          <p className="text-body text-ink-muted">Entre com sua conta Google.</p>
         </div>
 
         {!configured && (
-          <div role="alert" className="space-y-1 rounded-lg bg-amber-500/10 px-4 py-3 text-left text-sm text-amber-700 dark:text-amber-400">
+          <div role="alert" className="space-y-1 rounded-md bg-warning-tint px-4 py-3 text-left text-body text-warning-text">
             <p className="font-medium">Backend ainda não configurado.</p>
             <p>
               Crie <code>web/.env.local</code> a partir do <code>.env.example</code> com a URL e a chave
@@ -46,7 +46,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           <button
             type="submit"
             disabled={!configured}
-            className="flex w-full items-center justify-center gap-3 rounded-xl border border-foreground/15 px-4 py-3 font-medium transition hover:bg-foreground/5 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex min-h-11 w-full items-center justify-center gap-3 rounded-md border border-line-strong bg-surface px-4 py-3 text-body-strong transition hover:bg-surface-inset disabled:cursor-not-allowed disabled:opacity-50"
           >
             <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5">
               <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8Z" />
