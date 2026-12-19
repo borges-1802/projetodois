@@ -1,7 +1,5 @@
-import { Avatar } from "@/components/ui/avatar";
+import { TwoSides } from "@/components/juntos/two-sides";
 import { Button } from "@/components/ui/button";
-import { StatusPill, type Status } from "@/components/ui/status-pill";
-
 
 type Subject = "sky" | "teal" | "emerald" | "amber" | "coral";
 
@@ -49,65 +47,18 @@ export function NotebookPrototype() {
   );
 }
 
-const SIDE = {
-  "user-one": { bg: "bg-user-one-tint", name: "text-user-one-text" },
-  "user-two": { bg: "bg-user-two-tint", name: "text-user-two-text" },
-} as const;
-
-function Side({
-  person,
-  name,
-  status,
-  subject,
-  time,
-  action,
-}: {
-  person: "user-one" | "user-two";
-  name: string;
-  status: Status;
-  subject?: string;
-  time?: string;
-  action?: string;
-}) {
+export function TwoSidesPrototype({ otherUnavailable = false }: { otherUnavailable?: boolean }) {
   return (
-    <div className={`flex min-h-72 flex-col justify-between gap-6 p-4 ${SIDE[person].bg}`}>
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Avatar name={name} person={person} size="sm" />
-          <p className={`truncate text-label ${SIDE[person].name}`}>{name}</p>
-        </div>
-        <StatusPill status={status} onTint />
-      </div>
-
-      <div>
-        {time ? (
-          <>
-            <p className="text-timer-xl whitespace-nowrap">{time}</p>
-            <p className="mt-2 text-caption text-ink-muted">{subject}</p>
-          </>
-        ) : (
-          <p className="text-body text-ink-muted">Status indisponível no momento.</p>
-        )}
-      </div>
-
-      {action ? <Button variant="secondary">{action}</Button> : <span className="min-h-11" />}
-    </div>
+    <TwoSides
+      left={{ person: "user-one", name: "Borges", status: "studying", subject: "Álgebra linear", time: "25:14" }}
+      right={
+        otherUnavailable
+          ? { person: "user-two", name: "Emilly", status: "unavailable", action: "Dar um toque" }
+          : { person: "user-two", name: "Emilly", status: "paused", subject: "Estatística", time: "12:40", action: "Dar um toque" }
+      }
+    />
   );
 }
-
-export function TwoSidesPrototype({ otherHidden = false }: { otherHidden?: boolean }) {
-  return (
-    <div className="grid grid-cols-2 overflow-hidden rounded-xl">
-      <Side person="user-one" name="Borges" status="studying" subject="Álgebra linear" time="25:14" />
-      {otherHidden ? (
-        <Side person="user-two" name="Emilly" status="unavailable" action="Dar um toque" />
-      ) : (
-        <Side person="user-two" name="Emilly" status="paused" subject="Estatística" time="12:40" action="Dar um toque" />
-      )}
-    </div>
-  );
-}
-
 export function IndexCardPrototype({ subject = "teal" }: { subject?: Subject }) {
   return (
     <article className="overflow-hidden rounded-xs border border-line bg-surface">

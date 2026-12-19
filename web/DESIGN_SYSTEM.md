@@ -108,7 +108,7 @@ Espaço em escala de 4px, `space-1` (4px) a `space-12` (48px). Margem lateral do
 
 ## Superfícies e listas
 
-**Não há cartão genérico** (caixa com borda fina e canto arredondado): ficou com cara de app gerado. Três padrões no lugar, com protótipos em `/design` (só em desenvolvimento, `src/app/design/prototypes.tsx`):
+**Não há cartão genérico** (caixa com borda fina e canto arredondado): ficou com cara de app gerado. Três padrões no lugar, com protótipos em `/design` (só em desenvolvimento, `src/app/design/prototypes.tsx`). O Dois lados já é componente real, `src/components/juntos/two-sides.tsx`, usado em `/juntos`:
 
 | Padrão | Para quê | Como é |
 | --- | --- | --- |
