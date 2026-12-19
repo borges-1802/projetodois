@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -8,6 +9,12 @@ export default function HomePage() {
       <Suspense fallback={<div className="h-10 animate-pulse rounded-md bg-surface" />}>
         <Greeting />
       </Suspense>
+      <Link
+        href="/juntos"
+        className="inline-flex min-h-11 items-center self-start rounded-md border border-line-strong bg-surface px-4 text-label hover:bg-surface-inset"
+      >
+        Juntos
+      </Link>
       <p className="text-body text-ink-muted">Em desenvolvimento...</p>
     </main>
   );

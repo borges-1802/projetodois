@@ -92,7 +92,7 @@ export default function DesignPage() {
       <Section title="2. Dois lados (Juntos)">
         <TwoSidesPrototype />
         <p className="text-caption text-ink-muted">Quando o status da outra pessoa não está disponível:</p>
-        <TwoSidesPrototype otherHidden />
+        <TwoSidesPrototype otherUnavailable />
       </Section>
       <Section title="3. Ficha (cronômetro e destaques)">
         <IndexCardPrototype />
