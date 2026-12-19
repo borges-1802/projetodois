@@ -190,7 +190,11 @@ describe.skipIf(!databaseUrl)("UC03: semestres (#27)", () => {
     withRollback(async (db) => {
       const ana = await createAllowedUser(db, "ana");
       const id = await semesterOf(db, ana.id);
+      // O gatilho sobrescreve updated_at em todo UPDATE: desliga-se para retroceder a data e religa-se em seguida.
+      await db.query("alter table public.semesters disable trigger semesters_set_updated_at");
       await db.query("update public.semesters set updated_at = now() - interval '1 day' where id = $1", [id]);
+      await db.query("alter table public.semesters enable trigger semesters_set_updated_at");
+      expect((await db.query("select updated_at < now() - interval '1 hour' as old from public.semesters where id = $1", [id])).rows[0].old).toBe(true);
       await asUser(db, ana.id, async () => {
         await db.query("update public.semesters set name = 'novo' where id = $1", [id]);
       });
@@ -394,7 +398,10 @@ describe.skipIf(!databaseUrl)("UC03: matérias (#28)", () => {
     withRollback(async (db) => {
       const ana = await createAllowedUser(db, "ana");
       const id = await subjectOf(db, ana.id, await semesterOf(db, ana.id));
+      await db.query("alter table public.subjects disable trigger subjects_set_updated_at");
       await db.query("update public.subjects set updated_at = now() - interval '1 day' where id = $1", [id]);
+      await db.query("alter table public.subjects enable trigger subjects_set_updated_at");
+      expect((await db.query("select updated_at < now() - interval '1 hour' as old from public.subjects where id = $1", [id])).rows[0].old).toBe(true);
       await asUser(db, ana.id, async () => {
         await db.query("update public.subjects set name = 'novo' where id = $1", [id]);
       });
