@@ -15,6 +15,12 @@ export default function HomePage() {
       >
         Juntos
       </Link>
+      <Link
+        href="/materias"
+        className="inline-flex min-h-11 items-center self-start rounded-md border border-line-strong bg-surface px-4 text-label hover:bg-surface-inset"
+      >
+        Matérias
+      </Link>
       <p className="text-body text-ink-muted">Em desenvolvimento...</p>
     </main>
   );
