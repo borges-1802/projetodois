@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { asAnon, asUser, createAllowedUser, databaseUrl, expectDenied, withRollback, type Db } from "./db";
 
-// UC04 (#33): tabela de sessões de estudo. Aqui só a tabela: integridade, uma sessão aberta por pessoa,
-// acesso mínimo (dono lê; só `is_hidden` muda pelo app) e isolamento. A leitura pelo outro (#34) e as funções
-// de iniciar, pausar, retomar e parar (#35) têm os próprios testes nos PRs delas.
+// UC04: sessões de estudo. #33: integridade, uma sessão aberta por pessoa, acesso mínimo (só `is_hidden` muda
+// pelo app) e isolamento. #34: o outro lê as horas encerradas, respeitando a ocultação. As funções de iniciar,
+// pausar, retomar e parar (#35) têm os próprios testes no PR delas.
 
 const MIN = 60_000;
 
@@ -262,14 +262,12 @@ describe.skipIf(!databaseUrl)("UC04: acesso mínimo e isolamento (#33)", () => {
       expect(await db.query("select 1 from public.study_sessions where id = $1", [id]).then((r) => r.rowCount)).toBe(1);
     }));
 
-  it("o outro, mesmo do grupo, não lê (a leitura pelo outro é da #34) e não altera nem apaga", () =>
+  it("o outro do grupo não altera nem apaga, mesmo podendo ler as horas", () =>
     withRollback(async (db) => {
       const { ana, bia, subAna } = await setup(db);
       const closed = await insertSession(db, ana.id, subAna, { startedAgo: 90, endedAgo: 60, activeMs: 30 * MIN });
       const open = await insertSession(db, ana.id, subAna, { startedAgo: 10 });
       await asUser(db, bia.id, async () => {
-        expect(await visible(db, closed)).toBe(0);
-        expect(await visible(db, open)).toBe(0);
         expect((await db.query("update public.study_sessions set is_hidden = true where id = any($1)", [[closed, open]])).rowCount).toBe(0);
         expect(await code(db, "update public.study_sessions set ended_at = now() where id = $1", [open])).toBe("42501");
         expect(await code(db, "delete from public.study_sessions where id = $1", [open])).toBe("42501");
@@ -308,5 +306,155 @@ describe.skipIf(!databaseUrl)("UC04: acesso mínimo e isolamento (#33)", () => {
     withRollback(async (db) => {
       const r = await db.query("select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'study_sessions'");
       expect(r.rowCount).toBe(0);
+    }));
+});
+
+describe.skipIf(!databaseUrl)("UC04: o outro lê as horas respeitando a ocultação (#34)", () => {
+  // Duas sessões encerradas da ana: 30 e 20 minutos.
+  async function twoClosed(db: Db) {
+    const base = await setup(db);
+    const first = await insertSession(db, base.ana.id, base.subAna, { startedAgo: 90, endedAgo: 60, activeMs: 30 * MIN });
+    const second = await insertSession(db, base.ana.id, base.subAna, { startedAgo: 50, endedAgo: 30, activeMs: 20 * MIN });
+    return { ...base, first, second };
+  }
+
+  const hideHours = (db: Db, userId: string, value: boolean) =>
+    db.query("update public.privacy_settings set hide_hours = $2 where user_id = $1", [userId, value]);
+
+  // Total em ms das sessões de `owner` que a pessoa logada enxerga, como uma tela somaria.
+  const totalOf = (db: Db, owner: string) =>
+    db
+      .query("select coalesce(sum(active_ms), 0)::int as total from public.study_sessions where user_id = $1", [owner])
+      .then((r) => r.rows[0].total as number);
+
+  it("o outro do grupo vê as sessões encerradas", () =>
+    withRollback(async (db) => {
+      const { ana, bia, first, second } = await twoClosed(db);
+      await asUser(db, bia.id, async () => {
+        expect(await visible(db, first)).toBe(1);
+        expect(await visible(db, second)).toBe(1);
+        expect(await totalOf(db, ana.id)).toBe(50 * MIN);
+      });
+    }));
+
+  it.each([
+    ["rodando", { startedAgo: 10 }],
+    ["pausada", { startedAgo: 30, pausedAgo: 10 }],
+  ] satisfies [string, Shape][])("sessão aberta (%s) nunca aparece para o outro; o dono vê", (_name, shape) =>
+    withRollback(async (db) => {
+      const { ana, bia, subAna } = await setup(db);
+      const open = await insertSession(db, ana.id, subAna, shape);
+      await asUser(db, bia.id, async () => {
+        expect(await visible(db, open)).toBe(0);
+      });
+      await asUser(db, ana.id, async () => {
+        expect(await visible(db, open)).toBe(1);
+      });
+    }));
+
+  it("ocultar as horas esconde tudo do outro na hora, não do dono; ao reexibir, volta", () =>
+    withRollback(async (db) => {
+      const { ana, bia, first, second } = await twoClosed(db);
+      await hideHours(db, ana.id, true);
+      await asUser(db, bia.id, async () => {
+        expect(await visible(db, first)).toBe(0);
+        expect(await visible(db, second)).toBe(0);
+        expect(await totalOf(db, ana.id)).toBe(0);
+      });
+      await asUser(db, ana.id, async () => {
+        expect(await totalOf(db, ana.id)).toBe(50 * MIN);
+      });
+      await hideHours(db, ana.id, false);
+      await asUser(db, bia.id, async () => {
+        expect(await totalOf(db, ana.id)).toBe(50 * MIN);
+      });
+    }));
+
+  it("item oculto pelo dono some para o outro, também da soma; os demais continuam", () =>
+    withRollback(async (db) => {
+      const { ana, bia, first, second } = await twoClosed(db);
+      await asUser(db, ana.id, async () => {
+        await db.query("update public.study_sessions set is_hidden = true where id = $1", [first]);
+        expect(await visible(db, first)).toBe(1);
+      });
+      await asUser(db, bia.id, async () => {
+        expect(await visible(db, first)).toBe(0);
+        expect(await visible(db, second)).toBe(1);
+        expect(await totalOf(db, ana.id)).toBe(20 * MIN);
+      });
+    }));
+
+  it("ocultar outras categorias não esconde as horas", () =>
+    withRollback(async (db) => {
+      const { ana, bia } = await twoClosed(db);
+      await db.query(
+        "update public.privacy_settings set hide_status = true, hide_performance = true, hide_mistakes = true, hide_plan_progress = true where user_id = $1",
+        [ana.id],
+      );
+      await asUser(db, bia.id, async () => {
+        expect(await totalOf(db, ana.id)).toBe(50 * MIN);
+      });
+    }));
+
+  it("quem oculta as próprias horas continua vendo as do outro", () =>
+    withRollback(async (db) => {
+      const { ana, bia } = await twoClosed(db);
+      await hideHours(db, bia.id, true);
+      await asUser(db, bia.id, async () => {
+        expect(await totalOf(db, ana.id)).toBe(50 * MIN);
+      });
+    }));
+
+  it("dono bloqueado some para o outro e volta ao desbloquear", () =>
+    withRollback(async (db) => {
+      const { ana, bia } = await twoClosed(db);
+      await block(db, ana);
+      await asUser(db, bia.id, async () => {
+        expect(await totalOf(db, ana.id)).toBe(0);
+      });
+      await unblock(db, ana);
+      await asUser(db, bia.id, async () => {
+        expect(await totalOf(db, ana.id)).toBe(50 * MIN);
+      });
+    }));
+
+  it("quem está bloqueado não vê as horas do outro", () =>
+    withRollback(async (db) => {
+      const { ana, bia } = await twoClosed(db);
+      await block(db, bia);
+      await asUser(db, bia.id, async () => {
+        expect(await totalOf(db, ana.id)).toBe(0);
+      });
+    }));
+
+  it("o dono lê as próprias sessões, abertas e encerradas, mesmo com tudo oculto", () =>
+    withRollback(async (db) => {
+      const { ana, subAna, first, second } = await twoClosed(db);
+      const open = await insertSession(db, ana.id, subAna, { startedAgo: 10, isHidden: true });
+      await db.query("update public.study_sessions set is_hidden = true where user_id = $1", [ana.id]);
+      await hideHours(db, ana.id, true);
+      await asUser(db, ana.id, async () => {
+        for (const id of [first, second, open]) expect(await visible(db, id)).toBe(1);
+      });
+    }));
+
+  it("quem está em outro grupo não vê", () =>
+    withRollback(async (db) => {
+      const { ana, bia } = await twoClosed(db);
+      const g = await db.query("insert into public.study_groups (name) values ('Outro grupo') returning id");
+      await db.query("update public.group_members set left_at = now() where user_id = $1", [bia.id]);
+      await db.query("insert into public.group_members (group_id, user_id) values ($1, $2)", [g.rows[0].id, bia.id]);
+      await asUser(db, bia.id, async () => {
+        expect(await totalOf(db, ana.id)).toBe(0);
+      });
+    }));
+
+  it("quem saiu do grupo deixa de ver", () =>
+    withRollback(async (db) => {
+      const { ana, bia } = await twoClosed(db);
+      await db.query("update public.group_members set left_at = now() where user_id = $1", [bia.id]);
+      await asUser(db, bia.id, async () => {
+        expect(await totalOf(db, ana.id)).toBe(0);
+      });
     }));
 });
