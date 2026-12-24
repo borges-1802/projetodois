@@ -2,7 +2,7 @@ import "server-only";
 
 import { loadMine, type SubjectRow } from "@/lib/subjects/load";
 import { orderSemesters, todayIn } from "@/lib/subjects/format";
-import { elapsedMs } from "./time";
+import { elapsedMs, toLocalInput } from "./time";
 
 export type OpenSession = {
   id: string;
@@ -11,6 +11,11 @@ export type OpenSession = {
   paused: boolean;
   elapsedMs: number;
   serverNow: string;
+  // Para os avisos de sessão esquecida (#36).
+  ageMs: number;
+  pausedForMs: number;
+  // Menor fim que pode ser informado, já no fuso da pessoa (formato do campo datetime-local).
+  minEnd: string;
 };
 
 export type SubjectGroup = { id: string; name: string; subjects: SubjectRow[] };
@@ -20,7 +25,7 @@ export async function loadToday(): Promise<{ session: OpenSession | null; groups
 
   const open = await supabase
     .from("study_sessions")
-    .select("id, subject_id, last_resumed_at, active_ms, paused_at")
+    .select("id, subject_id, started_at, last_resumed_at, active_ms, paused_at")
     .eq("user_id", userId)
     .is("ended_at", null)
     .maybeSingle();
@@ -40,6 +45,10 @@ export async function loadToday(): Promise<{ session: OpenSession | null; groups
       paused: row.paused_at !== null,
       elapsedMs: elapsedMs({ ...row, active_ms: Number(row.active_ms) }, clock.data),
       serverNow: clock.data,
+      ageMs: Date.parse(clock.data) - Date.parse(row.started_at),
+      pausedForMs: row.paused_at === null ? 0 : Date.parse(clock.data) - Date.parse(row.paused_at),
+      // Arredonda para o minuto seguinte: o minuto da retomada ficaria antes dela.
+      minEnd: toLocalInput(Math.ceil(Date.parse(row.last_resumed_at) / 60_000) * 60_000, timezone),
     };
   }
 

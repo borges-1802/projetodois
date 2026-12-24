@@ -4,10 +4,12 @@ import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { changeSession, startSession, type TimerState } from "@/app/hoje/actions";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { subjectColor } from "@/lib/subjects/colors";
+import { formatMinutes } from "@/lib/subjects/format";
 import type { OpenSession, SubjectGroup } from "@/lib/timer/load";
-import { formatClock } from "@/lib/timer/time";
+import { formatClock, sessionAlerts } from "@/lib/timer/time";
 
 const anchors = new Map<string, number>();
 
@@ -84,29 +86,73 @@ function Stopwatch({
   pending: boolean;
 }) {
   const elapsed = useElapsed(session);
+  const { paused } = session;
+  // A idade da sessão anda junto com o contador (parado, fica o valor da última leitura do servidor).
+  const alerts = sessionAlerts({
+    paused,
+    activeMs: elapsed,
+    pausedForMs: session.pausedForMs,
+    ageMs: session.ageMs + (elapsed - session.elapsedMs),
+  });
+  const duration = (ms: number) => formatMinutes(Math.floor(ms / 60_000));
 
   return (
-    <article className="overflow-hidden rounded-xs border border-line bg-surface">
-      <div aria-hidden className={cn("h-1.5", subjectColor(session.subjectColor).fill)} />
-      <div className="space-y-5 p-5">
-        <div>
-          <p className="text-caption text-ink-muted">{session.paused ? "Em pausa" : "Estudando agora"}</p>
-          <h2 className="wrap-break-word font-display text-title-lg">{session.subjectName}</h2>
-        </div>
-        <p role="timer" className={cn("text-timer-xl", session.paused && "text-ink-muted")}>
-          {formatClock(elapsed)}
+    <div className="space-y-4">
+      {(alerts.longRunning || alerts.longPaused) && (
+        <p role="status" className="rounded-md bg-warning-tint px-4 py-3 text-body text-warning-text">
+          {alerts.longPaused
+            ? `Pausada há ${duration(session.pausedForMs)}. Retomar ou encerrar?`
+            : `Esta sessão está aberta há ${duration(elapsed)}. Você ainda está estudando? Se parou antes, use “Parei antes” em vez de pausar.`}
         </p>
-        <form action={action} className="flex gap-3">
-          <input type="hidden" name="session_id" value={session.id} />
-          <Button type="submit" size="lg" name="operation" value={session.paused ? "resume" : "pause"} disabled={pending}>
-            {session.paused ? "Retomar" : "Pausar"}
-          </Button>
-          <Button type="submit" size="lg" variant="secondary" name="operation" value="stop" disabled={pending}>
-            Encerrar
-          </Button>
-        </form>
-      </div>
-    </article>
+      )}
+      <article className="overflow-hidden rounded-xs border border-line bg-surface">
+        <div aria-hidden className={cn("h-1.5", subjectColor(session.subjectColor).fill)} />
+        <div className="space-y-5 p-5">
+          <div>
+            <p className="text-caption text-ink-muted">{session.paused ? "Em pausa" : "Estudando agora"}</p>
+            <h2 className="wrap-break-word font-display text-title-lg">{session.subjectName}</h2>
+          </div>
+          <p role="timer" className={cn("text-timer-xl", session.paused && "text-ink-muted")}>
+            {formatClock(elapsed)}
+          </p>
+          <form action={action} className="flex gap-3">
+            <input type="hidden" name="session_id" value={session.id} />
+            <Button type="submit" size="lg" name="operation" value={session.paused ? "resume" : "pause"} disabled={pending}>
+              {session.paused ? "Retomar" : "Pausar"}
+            </Button>
+            {alerts.needsConfirmation && <input type="hidden" name="confirmed" value="1" />}
+            <Button type="submit" size="lg" variant="secondary" name="operation" value="stop" disabled={pending}>
+              {!alerts.needsConfirmation ? "Encerrar" : paused ? "Encerrar na pausa" : "Encerrar agora"}
+            </Button>
+          </form>
+          {alerts.needsConfirmation && (
+            <p className="text-caption text-ink-muted">
+              Esta sessão começou há mais de 12 h. Ao encerrar, você confirma o horário {paused ? "da pausa" : "atual"}.
+            </p>
+          )}
+          {!paused && (
+            <details key={String(alerts.longRunning)} open={alerts.longRunning}>
+              <summary className="flex min-h-11 cursor-pointer items-center text-label text-primary-text">Parei antes</summary>
+              <form action={action} className="space-y-3 pt-2">
+                <input type="hidden" name="session_id" value={session.id} />
+                <input type="hidden" name="operation" value="stop" />
+                <Field
+                  label="Quando você parou?"
+                  name="end_local"
+                  type="datetime-local"
+                  min={session.minEnd}
+                  required
+                  hint="O tempo depois desse horário não conta."
+                />
+                <Button type="submit" variant="secondary" disabled={pending}>
+                  Encerrar nesse horário
+                </Button>
+              </form>
+            </details>
+          )}
+        </div>
+      </article>
+    </div>
   );
 }
 
