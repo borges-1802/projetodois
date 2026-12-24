@@ -24,7 +24,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <CleanUrl />
       <div className="w-full max-w-sm space-y-8 text-center">
         <div className="space-y-2">
-          <h1 className="font-display text-title-lg">Plataforma de Estudos</h1>
+          <h1 className="font-display text-title-lg">Nossa Sala</h1>
           <p className="text-body text-ink-muted">Entre com sua conta Google.</p>
         </div>
 

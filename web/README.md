@@ -1,4 +1,4 @@
-# Plataforma de Estudos (web)
+# Nossa Sala (web)
 
 Next.js 16 + Supabase.
 
