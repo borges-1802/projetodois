@@ -27,6 +27,12 @@ export default function HomePage() {
       >
         Matérias
       </Link>
+      <Link
+        href="/privacidade"
+        className="inline-flex min-h-11 items-center self-start rounded-md border border-line-strong bg-surface px-4 text-label hover:bg-surface-inset"
+      >
+        Privacidade
+      </Link>
       <p className="text-body text-ink-muted">Em desenvolvimento...</p>
     </main>
   );
