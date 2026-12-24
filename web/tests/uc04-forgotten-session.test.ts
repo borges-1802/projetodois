@@ -191,8 +191,8 @@ describe.skipIf(!databaseUrl)("UC04: matriz de permissão (#37)", () => {
            from pg_proc p join pg_namespace n on n.oid = p.pronamespace
           where n.nspname in ('public', 'private') and (p.proname like '%study_session' or p.proname = 'study_clock')`,
       );
-      // quatro operações em dois schemas, mais o study_clock; a versão antiga de stop não sobrou
-      expect(r.rows).toHaveLength(9);
+      // seis operações em dois schemas (cronômetro e histórico), mais o study_clock; o stop antigo não sobrou
+      expect(r.rows).toHaveLength(13);
       for (const f of r.rows) {
         expect([f.anon, f.public], `${f.schema}.${f.name}`).toEqual([false, false]);
         expect(f.definer, `${f.schema}.${f.name}`).toBe(f.schema === "private");
