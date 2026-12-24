@@ -53,13 +53,14 @@ Nunca commitar `.env.local`, chaves ou dumps do banco. Antes de commitar, confir
 
 - **Base:** `develop`. A `main` só recebe da `develop` quando uma versão vai para produção.
 - **Título:** igual a um commit, sem escopo: `feat: login com Google e lista permitida`.
-- **Corpo:** o modelo abre sozinho. As seções que importam:
+- **Corpo:** o modelo abre sozinho. Preencha todas as seções com detalhe:
   - **Links relacionados:** `Closes #12` fecha a issue no merge.
-  - **Objetivo:** o problema e o que o PR faz, em poucas linhas.
-  - **Alterações detalhadas:** por área (Banco, Servidor, Front), citando os arquivos.
-  - **Artefatos:** prints das telas novas e resultado dos testes.
-  - **Como testar?:** checklist que outra pessoa consegue seguir.
-  - **Outras considerações:** o que ficou de fora vira issue nova, citada aqui.
+  - **Objetivo:** o problema, a causa e o que o PR muda.
+  - **Alterações detalhadas:** por área (Banco, Servidor, Front, Testes), citando os arquivos e o porquê.
+  - **Como testar?:** passos com o resultado esperado, o que foi **já verificado** e o que ficou **não testado**.
+  - **Artefatos:** prints das telas novas e saída dos testes.
+  - **Checklist** e **Dependências:** migrations, variáveis e ajustes em painel.
+  - **Outras considerações:** o que ficou de fora, riscos e ideias para outros PRs.
 - PR pequeno. Se passou de ~400 linhas (fora o lockfile), provavelmente são dois.
 
 ## 5. Revisão e merge
