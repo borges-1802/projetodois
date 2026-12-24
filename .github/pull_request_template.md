@@ -1,12 +1,26 @@
 ## Links relacionados
 
+<!--
+Uma linha por item, com uma frase de contexto quando não for óbvio.
+"Closes #N" fecha a issue no merge (uma palavra por issue). "Relacionado a #N" só cita.
+-->
+
 - Closes #
+- Relacionado a #
 
 ## Objetivo
 
-<!-- O problema, em 2 a 4 linhas, e o que este PR faz para resolver. -->
+<!--
+Conte o problema antes da solução: o que acontece hoje, a causa e quem sente.
+Depois, o que este PR muda. Quem não acompanhou o trabalho precisa entender só com este texto.
+-->
 
 ## Alterações detalhadas
+
+<!--
+Por arquivo ou componente: o que mudou e por quê, incluindo as escolhas que não são óbvias
+e o que mudou em relação ao que a issue pedia. Apague o grupo que não se aplica.
+-->
 
 **Banco**
 
@@ -20,30 +34,52 @@
 
 -
 
-## Artefatos
+**Testes**
 
-<!-- Prints das telas novas (celular), saída dos testes, tabelas de antes/depois. -->
-
-| Caso | Resultado |
-| --- | --- |
-| | |
+-
 
 ## Como testar?
 
-- [ ]
-- [ ] Com outro usuário: não lê nem altera os dados deste PR
+<!-- Passo a passo, cada passo com o resultado esperado. Inclua como preparar o que for preciso. -->
+
+-
+
+**Já verificado:**
+
+<!-- Só o que foi de fato rodado ou visto, com o resultado (testes, build, navegador, tamanhos de tela). -->
+
+-
+
+**Não testado:**
+
+<!-- O que ficou sem conferir e por quê. Se nada, escreva "Nada". -->
+
+-
+
+## Artefatos
+
+<!-- Prints das telas novas (celular), saída dos testes, tabelas de antes/depois. Se não houver, apague a seção. -->
 
 ## Checklist
 
 - [ ] Tabela nova tem RLS e políticas na mesma migration
 - [ ] Entrada validada no servidor
 - [ ] Nenhuma chave secreta no cliente ou no Git
+- [ ] Políticas incluem `(select private.is_allowed())`
+- [ ] Teste de acesso negado e de e-mail bloqueado
+- [ ] Views com `security_invoker`
 - [ ] `lint`, `typecheck`, `test` e `build` passam
 
 ## Dependências
 
-<!-- Migration nova? Variável de ambiente nova? Configuração no painel do Supabase? Se nada, escreva "Nenhuma". -->
+<!--
+O que fazer antes e depois do merge: migration (nome e em quais bancos já foi aplicada),
+variável de ambiente, configuração em painel, outro PR. Se nada, escreva "Nenhuma".
+-->
 
 ## Outras considerações
 
-<!-- O que ficou de fora, riscos conhecidos e issues abertas para depois. -->
+<!--
+O que ficou de fora, riscos conhecidos, ideias e melhorias para outros PRs, com a issue quando houver.
+O repositório é público: nada de dados pessoais nem detalhes de falha de segurança ainda aberta.
+-->
