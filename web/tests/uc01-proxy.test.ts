@@ -6,6 +6,7 @@ type SetAll = (cookies: { name: string; value: string; options?: object }[], hea
 let claims: { sub?: string } | null = null;
 let refreshedCookie: { name: string; value: string } | null = null;
 let allowed: boolean | null = true;
+let sessionAlive = true;
 const signOut = vi.fn();
 
 vi.mock("@supabase/ssr", () => ({
@@ -15,8 +16,9 @@ vi.mock("@supabase/ssr", () => ({
         if (refreshedCookie) opts.cookies.setAll([refreshedCookie], { "Cache-Control": "private, no-store" });
         return { data: { claims } };
       },
-      signOut: async () => {
-        signOut();
+      getUser: async () => ({ data: { user: sessionAlive && claims ? { id: claims.sub } : null } }),
+      signOut: async (options?: { scope: string }) => {
+        signOut(options);
         opts.cookies.setAll([{ name: "sb-teste-auth-token", value: "", options: { maxAge: 0 } }]);
         return { error: null };
       },
@@ -40,6 +42,7 @@ describe("UC01: proxy das rotas", () => {
     claims = null;
     refreshedCookie = null;
     allowed = true;
+    sessionAlive = true;
     signOut.mockClear();
   });
   afterEach(() => vi.unstubAllEnvs());
@@ -97,6 +100,17 @@ describe("UC01: proxy das rotas", () => {
     const res = await run("/login");
     expect(location(res)).toBe("/");
     expect(signOut).not.toHaveBeenCalled();
+  });
+
+  // O token ainda passa na conferência local, mas o Auth já encerrou a sessão (saiu em outro aparelho).
+  it("sessão encerrada em outro aparelho vê o login, sem loop", async () => {
+    claims = { sub: "11111111-1111-1111-1111-111111111111" };
+    sessionAlive = false;
+    const res = await run("/login");
+    expect(res.status).toBe(200);
+    expect(location(res)).toBeNull();
+    expect(signOut).toHaveBeenCalledWith({ scope: "local" });
+    expect(res.headers.get("set-cookie")).toMatch(/sb-teste-auth-token=;.*Max-Age=0/i);
   });
 
   it("sem variáveis do Supabase ninguém passa do login (falha fechada)", async () => {
