@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { TwoSides, type TogetherSide } from "@/components/juntos/two-sides";
+import { LiveSides } from "@/components/juntos/live-sides";
 import { loadTogether } from "@/lib/juntos/load";
 
 export const metadata: Metadata = { title: "Juntos" };
@@ -27,17 +27,5 @@ async function Together() {
   const together = await loadTogether();
   if (!together) redirect("/login");
 
-  const side = (identity: "user-one" | "user-two"): TogetherSide => {
-    const person = together.people.find((p) => p.identity === identity);
-    if (!person) return { person: identity, pending: true };
-    // Sem a tabela de status (#43) ninguém tem status para mostrar: as duas pessoas aparecem como indisponíveis.
-    return { person: identity, name: person.name, isMe: person.userId === together.meId, status: "unavailable" };
-  };
-
-  return (
-    <>
-      <TwoSides left={side("user-one")} right={side("user-two")} />
-      <p className="text-caption text-ink-muted">O status e o tempo de estudo aparecem aqui quando o cronômetro chegar.</p>
-    </>
-  );
+  return <LiveSides {...together} />;
 }

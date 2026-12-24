@@ -52,15 +52,16 @@ function Side({ side }: { side: TogetherSide }) {
         <StatusPill status={side.status} onTint />
       </div>
 
-      <div>
+      {/* o tempo encolhe junto com a coluna: em tela estreita "23:59" não cabe em 3,5rem */}
+      <div className="@container">
         {live === null ? (
           <p className="text-body text-ink-muted">Status indisponível no momento.</p>
-        ) : live.time ? (
+        ) : (
           <>
-            <p className="text-timer-xl whitespace-nowrap">{live.time}</p>
+            {live.time ? <p className="text-timer-xl text-[length:min(3.5rem,34cqw)] whitespace-nowrap">{live.time}</p> : null}
             {live.subject ? <p className="mt-2 text-caption text-ink-muted">{live.subject}</p> : null}
           </>
-        ) : null}
+        )}
       </div>
 
       {/* O botão ainda não faz nada: a ação de toque entra com a #57. Na tela real ele só aparece quando houver ação. */}

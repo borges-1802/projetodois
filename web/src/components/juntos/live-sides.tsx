@@ -1,0 +1,52 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { TwoSides } from "./two-sides";
+import type { Person } from "@/lib/juntos/identity";
+import { buildSide, type StatusRow } from "@/lib/juntos/status";
+import { createClient } from "@/lib/supabase/client";
+
+const TICK_MS = 10_000;
+
+export function LiveSides({ meId, people, rows }: { meId: string; people: Person[]; rows: StatusRow[] }) {
+  const router = useRouter();
+  // quanto tempo passou desde que estas linhas chegaram (relógio monotônico, não o do aparelho)
+  const [clock, setClock] = useState({ rows, elapsed: 0 });
+
+  useEffect(() => {
+    const receivedAt = performance.now();
+    const timer = setInterval(() => setClock({ rows, elapsed: performance.now() - receivedAt }), TICK_MS);
+    return () => clearInterval(timer);
+  }, [rows]);
+
+  useEffect(() => {
+    const supabase = createClient();
+    let closed = false;
+    const channel = supabase
+      .channel("status-signals")
+      // o sinal não traz o status: só manda consultar o servidor de novo
+      .on("postgres_changes", { event: "*", schema: "public", table: "status_signals" }, () => router.refresh());
+    void supabase.realtime.setAuth().then(() => {
+      // entrou depois de perder sinais: consulta de novo ao conectar
+      if (!closed) channel.subscribe((state) => state === "SUBSCRIBED" && router.refresh());
+    });
+
+    // celular que dormiu perde o canal; ao voltar para a tela, consulta de novo
+    const onVisible = () => document.visibilityState === "visible" && router.refresh();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      closed = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      void supabase.removeChannel(channel);
+    };
+  }, [router]);
+
+  const elapsed = clock.rows === rows ? clock.elapsed : 0;
+  return (
+    <TwoSides
+      left={buildSide("user-one", meId, people, rows, elapsed)}
+      right={buildSide("user-two", meId, people, rows, elapsed)}
+    />
+  );
+}

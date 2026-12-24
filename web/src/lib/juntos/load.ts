@@ -1,12 +1,12 @@
 import "server-only";
 
 import { assignIdentities, type Person } from "./identity";
+import type { StatusRow } from "./status";
 import { createClient } from "@/lib/supabase/server";
 
-export type TogetherData = { meId: string; people: Person[] } | null;
+export type TogetherData = { meId: string; people: Person[]; rows: StatusRow[] } | null;
 
-// Lê só os perfis. O RLS devolve o da própria pessoa e o de quem está no mesmo grupo; nada além disso.
-// Status e tempo de estudo entram com a #43, pela tabela protegida por can_view.
+// Perfis pelo RLS (a própria pessoa e o grupo) e status por together_status(), que já aplica can_view.
 // Retorna null sem sessão ou sem perfil; quem chama redireciona.
 export async function loadTogether(): Promise<TogetherData> {
   const supabase = await createClient();
@@ -19,5 +19,8 @@ export async function loadTogether(): Promise<TogetherData> {
   const people = assignIdentities(data ?? []);
   if (!people.some((person) => person.userId === auth.user.id)) return null;
 
-  return { meId: auth.user.id, people };
+  const status = await supabase.rpc("together_status");
+  if (status.error) throw new Error("Não foi possível carregar o Juntos.");
+
+  return { meId: auth.user.id, people, rows: (status.data ?? []) as StatusRow[] };
 }
