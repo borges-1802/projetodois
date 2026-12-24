@@ -24,6 +24,11 @@ describe("UC01: sair", () => {
     expect(Object.keys(route).sort()).toEqual(["POST"]);
   });
 
+  it("ao sair, manda o aparelho apagar cache e armazenamento", async () => {
+    const res = await post({ origin: "http://localhost:3000", host: "localhost:3000" });
+    expect(res.headers.get("clear-site-data")).toBe('"cache", "storage"');
+  });
+
   it("POST do próprio site encerra a sessão e vai para o login", async () => {
     const res = await post({ origin: "http://localhost:3000", host: "localhost:3000" });
     expect(res.status).toBe(303);

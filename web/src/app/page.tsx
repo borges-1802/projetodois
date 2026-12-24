@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { IosInstallHint } from "@/components/pwa/ios-install-hint";
 import { createClient } from "@/lib/supabase/server";
 
 export default function HomePage() {
@@ -33,6 +34,7 @@ export default function HomePage() {
       >
         Privacidade
       </Link>
+      <IosInstallHint />
       <p className="text-body text-ink-muted">Em desenvolvimento...</p>
     </main>
   );
