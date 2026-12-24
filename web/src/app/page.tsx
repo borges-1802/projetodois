@@ -10,6 +10,12 @@ export default function HomePage() {
         <Greeting />
       </Suspense>
       <Link
+        href="/hoje"
+        className="inline-flex min-h-11 items-center self-start rounded-md border border-line-strong bg-surface px-4 text-label hover:bg-surface-inset"
+      >
+        Hoje
+      </Link>
+      <Link
         href="/juntos"
         className="inline-flex min-h-11 items-center self-start rounded-md border border-line-strong bg-surface px-4 text-label hover:bg-surface-inset"
       >
