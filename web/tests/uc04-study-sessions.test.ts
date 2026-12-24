@@ -241,6 +241,7 @@ describe.skipIf(!databaseUrl)("UC04: acesso mínimo e isolamento (#33)", () => {
           ["id = gen_random_uuid()", []],
           ["created_at = now()", []],
           ["updated_at = now()", []],
+          ["archived_at = now()", []],
         ];
         for (const [set, extra] of attempts) {
           expect(await code(db, `update public.study_sessions set ${set} where id = $1`, [id, ...extra])).toBe("42501");

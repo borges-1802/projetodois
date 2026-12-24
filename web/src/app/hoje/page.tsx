@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { DayList } from "@/components/history/day-list";
 import { TimerPanel } from "@/components/timer/timer-panel";
 import { ButtonLink } from "@/components/ui/button-link";
+import { loadDay } from "@/lib/history/load";
 import { loadToday } from "@/lib/timer/load";
 
 export const metadata: Metadata = { title: "Hoje" };
 
-export default function TodayPage() {
+type SearchParams = Promise<{ dia?: string; arquivadas?: string }>;
+
+export default function TodayPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-6 px-4 py-10">
       <header className="flex items-center justify-between">
@@ -19,8 +23,19 @@ export default function TodayPage() {
       <Suspense fallback={<div className="h-48 animate-pulse rounded-md bg-surface" />}>
         <Timer />
       </Suspense>
+      <Suspense fallback={<div className="h-32 animate-pulse rounded-md bg-surface" />}>
+        <History searchParams={searchParams} />
+      </Suspense>
     </main>
   );
+}
+
+async function History({ searchParams }: { searchParams: SearchParams }) {
+  const { dia, arquivadas } = await searchParams;
+  const showArchived = arquivadas === "1";
+  const day = await loadDay(dia, showArchived);
+
+  return <DayList {...day} showArchived={showArchived} />;
 }
 
 async function Timer() {
