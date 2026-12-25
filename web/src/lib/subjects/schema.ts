@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { SUBJECT_COLOR_HEXES } from "./colors";
 
-// UC03 (#30): validação de semestres e matérias no servidor. O formulário também valida, mas só esta vale.
-// Campos que não estão aqui (user_id, id, datas de criação...) são descartados: o dono vem sempre da sessão.
 
-const CONTROL = /\p{Cc}/u;
+const FORBIDDEN = /[\p{Cc}\u2028\u2029\u202A-\u202E\u2066-\u2069]/u;
+const INVISIBLE = /[\s\p{Default_Ignorable_Code_Point}\u2800]/gu;
+
+export const isPlainName = (value: string) => !FORBIDDEN.test(value) && value.replace(INVISIBLE, "") !== "";
 
 const text = (what: string, max: number) =>
   z
@@ -12,9 +13,8 @@ const text = (what: string, max: number) =>
     .trim()
     .min(1, `Informe ${what}.`)
     .max(max, `Use até ${max} caracteres.`)
-    .refine((value) => !CONTROL.test(value), "Use só texto simples.");
+    .refine(isPlainName, "Use só texto simples.");
 
-// Mesmos limites do banco (2000 a 2100) e conferência de data real (31/02 não existe).
 const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Informe uma data válida.")
@@ -54,7 +54,7 @@ const teacher = z
     z
       .string()
       .max(80, "Use até 80 caracteres.")
-      .refine((value) => !CONTROL.test(value), "Use só texto simples.")
+      .refine(isPlainName, "Use só texto simples.")
       .nullable(),
   );
 
