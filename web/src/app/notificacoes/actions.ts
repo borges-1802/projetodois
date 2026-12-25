@@ -1,5 +1,8 @@
 "use server";
 
+import { refresh } from "next/cache";
+import { z } from "zod";
+import { MUTE_OPTIONS, muteUntil } from "@/lib/nudges/mute";
 import { sendPush } from "@/lib/push/send";
 import { endpointSchema, subscriptionSchema } from "@/lib/push/schema";
 import { requireSession } from "@/lib/subjects/load";
@@ -55,4 +58,27 @@ export async function sendTestNotification(endpoint: unknown): Promise<string | 
   const result = await sendPush(data, { title: "Nossa Sala", body: "As notificações estão funcionando.", url: "/notificacoes" });
   if (result === "gone") await supabase.from("push_subscriptions").delete().eq("endpoint", data.endpoint);
   return result === "sent" ? null : failed;
+}
+
+const MUTE_ERROR = "Não foi possível mudar o silêncio. Tente de novo.";
+
+export async function setMute(option: unknown): Promise<string | null> {
+  const parsed = z.enum(MUTE_OPTIONS).safeParse(option);
+  if (!parsed.success) return MUTE_ERROR;
+
+  const { supabase, userId } = await requireSession();
+  const profile = await supabase.from("profiles").select("timezone").eq("user_id", userId).maybeSingle();
+  const muted_until = muteUntil(parsed.data, new Date(), profile.data?.timezone ?? "America/Sao_Paulo");
+  const { error } = await supabase.from("nudge_mutes").upsert({ user_id: userId, muted_until });
+  if (error) return MUTE_ERROR;
+  refresh();
+  return null;
+}
+
+export async function clearMute(): Promise<string | null> {
+  const { supabase, userId } = await requireSession();
+  const { error } = await supabase.from("nudge_mutes").delete().eq("user_id", userId);
+  if (error) return MUTE_ERROR;
+  refresh();
+  return null;
 }
