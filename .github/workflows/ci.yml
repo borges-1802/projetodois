@@ -2,10 +2,9 @@ name: CI
 
 # Repositório público: sem segredos, sem pull_request_target e com permissão mínima.
 # Os testes de banco rodam no Supabase local (Docker do runner), nunca em projeto da nuvem.
+# Só em pull request: develop e main não recebem push direto, então cada mudança é testada uma vez.
 on:
   pull_request:
-  push:
-    branches: [develop, main]
 
 permissions:
   contents: read
