@@ -67,7 +67,9 @@ Nunca commitar `.env.local`, chaves ou dumps do banco. Antes de commitar, confir
 
 - Quem abriu não faz o merge sem revisão. Trabalhando sozinho, faça a revisão no dia seguinte, lendo a aba **Files changed** com o checklist abaixo.
 - Comentário de revisão com prioridade: 🔴 bloqueia o merge, 🟡 deveria mudar, 🟢 sugestão.
-- Merge com **Squash and merge** (um commit por PR na `develop`) ou **Create a merge commit** quando os commits contam a história. Apague a branch depois.
+- Para a `develop`: **Squash and merge** (um commit por PR) ou **Create a merge commit** quando os commits contam a história. Apague a branch depois.
+- Da `develop` para a `main` (publicação): sempre **Create a merge commit**. Com *squash* as duas branches divergem. A `main` é a produção: aplique as migrations antes do merge.
+- `develop` e `main` são protegidas: nada entra por push direto.
 
 ### Checklist de revisão
 
