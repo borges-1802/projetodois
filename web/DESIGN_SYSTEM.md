@@ -118,6 +118,24 @@ Espaço em escala de 4px, `space-1` (4px) a `space-12` (48px). Margem lateral do
 
 Regras: elevação por luminosidade (`surface-page` → `surface` → `surface-inset`); `ink` e `ink-muted` já têm 4,5:1 sobre os tints de identidade (o teste confere); listas de interruptores ficam sem fundo; `StatusPill` sobre tint usa `onTint` (fundo da página). Protótipos são só direção: o layout real se confirma com as telas e nomes reais.
 
+## Avisos
+
+Um componente só, `src/components/ui/notice.tsx`: ícone à esquerda, o que houve em `body` 600 e o que fazer em `caption`, sobre fundo transparente da cor do tom.
+
+| Tom | Quando | Fundo | Ícone |
+| --- | --- | --- | --- |
+| `danger` | Não deu certo: falha, sem conexão, acesso recusado | `notice-danger` | Círculo com exclamação |
+| `warning` | A pessoa consegue resolver: horário errado, foto inválida, sessão aberta há muito tempo | `notice-warning` | Triângulo com exclamação |
+| `success` | Deu certo | `notice-success` | Círculo com visto |
+
+- A mensagem nasce com o tom, por `danger()`, `warning()` ou `success()` de `src/lib/forms/notice.ts`. A tela só mostra.
+- Título sem ponto final. Cada linha cabe em uma linha em um celular de 22,5 rem de largura (360 px), inclusive dentro da ficha.
+- Erro de um campo fica embaixo do campo, em `caption`, sem esta caixa.
+
+## Símbolo
+
+Dois círculos, um por pessoa (`user-one` e `user-two`), com o encontro em `primary`.
+
 ## Celular e PWA
 
 - `theme-color` e `background_color` do manifest (#48) em `#0F1028`; `color-scheme: dark`. Testar em iPhone real (barra de status e tela de abertura).
