@@ -13,7 +13,7 @@ export type SideState =
   | { status: "studying" | "paused" | "offline"; subject?: string; time?: string };
 
 // action em texto é o botão de demonstração da página /design; na tela real vem o componente pronto.
-export type ActiveSide = { person: Identity; name: string; isMe?: boolean; action?: ReactNode } & SideState;
+export type ActiveSide = { person: Identity; name: string; photo?: string; isMe?: boolean; action?: ReactNode } & SideState;
 export type PendingSide = { person: Identity; pending: true };
 export type TogetherSide = ActiveSide | PendingSide;
 
@@ -45,7 +45,7 @@ function Side({ side }: { side: TogetherSide }) {
     <div className={cn("flex min-h-72 flex-col justify-between gap-6 p-4", tone.bg)}>
       <div className="space-y-3">
         <div className="flex items-center gap-2">
-          <Avatar name={side.name} person={side.person} size="sm" />
+          <Avatar name={side.name} person={side.person} size="sm" src={side.photo} />
           <div className="min-w-0">
             <p className={cn("line-clamp-2 wrap-break-word text-label", tone.name)}>{side.name}</p>
             {side.isMe ? <p className="text-caption text-ink-muted">você</p> : null}

@@ -4,6 +4,7 @@ type AvatarProps = {
   name: string;
   person?: "user-one" | "user-two";
   size?: "sm" | "md" | "lg";
+  src?: string;
 };
 
 const SIZE = { sm: "size-8 text-label", md: "size-10 text-body-strong", lg: "size-14 text-heading" };
@@ -18,18 +19,24 @@ export function initialOf(name: string) {
   return first ? first.toLocaleUpperCase("pt-BR") : "?";
 }
 
-export function Avatar({ name, person, size = "md" }: AvatarProps) {
+export function Avatar({ name, person, size = "md", src }: AvatarProps) {
   return (
     <span
       role="img"
       aria-label={name}
       className={cn(
-        "inline-flex shrink-0 select-none items-center justify-center rounded-pill font-display font-semibold",
+        "inline-flex shrink-0 select-none overflow-hidden items-center justify-center rounded-pill font-display font-semibold",
         SIZE[size],
         person ? PERSON[person] : "bg-surface-inset text-ink",
       )}
     >
-      {initialOf(name)}
+      {src ? (
+        // link temporário do Storage: o otimizador do Next guardaria a foto fora do controle de acesso
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" referrerPolicy="no-referrer" className="size-full object-cover" />
+      ) : (
+        initialOf(name)
+      )}
     </span>
   );
 }
