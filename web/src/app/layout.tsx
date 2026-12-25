@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Sora } from "next/font/google";
 import { connection } from "next/server";
+import { Suspense } from "react";
 import { RegisterServiceWorker } from "@/components/pwa/register-sw";
+import { PomodoroAlerts } from "@/components/timer/pomodoro-alerts";
 import "./globals.css";
 
 const sora = Sora({
@@ -32,6 +34,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         {children}
         <RegisterServiceWorker />
+        <Suspense fallback={null}>
+          <PomodoroAlerts />
+        </Suspense>
       </body>
     </html>
   );

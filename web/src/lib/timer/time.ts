@@ -1,13 +1,20 @@
+import { focusTargetMs } from "./pomodoro";
+
 export type OpenSessionTimes = {
   last_resumed_at: string;
   active_ms: number;
   paused_at: string | null;
+  // nulo ou ausente = cronômetro livre
+  focus_ms?: number | null;
 };
 
 export function elapsedMs(session: OpenSessionTimes, nowIso: string): number {
   const end = Date.parse(session.paused_at ?? nowIso);
   const current = end - Date.parse(session.last_resumed_at);
-  return session.active_ms + Math.max(0, current);
+  const total = session.active_ms + Math.max(0, current);
+  // no pomodoro a contagem para no fim do bloco, como no banco
+  if (!session.focus_ms || session.paused_at) return total;
+  return Math.min(total, focusTargetMs(session.active_ms, session.focus_ms));
 }
 
 export function formatClock(ms: number): string {
