@@ -105,7 +105,7 @@ export async function auditRls(db: Db): Promise<AuditResult> {
   }
 
   // ---- políticas ------------------------------------------------------------------------------
-  // As nossas de public e as de realtime.messages, que decidem quem entra num canal privado.
+  // As nossas de public, as de realtime.messages (quem entra num canal privado) e as de storage.objects (arquivos).
   const policies = await db.query<{
     schema: string;
     table: string;
@@ -119,6 +119,7 @@ export async function auditRls(db: Db): Promise<AuditResult> {
             qual, with_check as "check"
        from pg_policies
       where schemaname = 'public' or (schemaname = 'realtime' and tablename = 'messages')
+         or (schemaname = 'storage' and tablename = 'objects')
       order by schemaname, tablename, policyname`,
   );
   for (const p of policies.rows) {
