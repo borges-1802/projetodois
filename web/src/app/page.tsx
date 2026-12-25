@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { IosInstallHint } from "@/components/pwa/ios-install-hint";
+import { SignOutButton } from "@/components/push/sign-out-button";
 import { createClient } from "@/lib/supabase/server";
 
 export default function HomePage() {
@@ -34,6 +35,12 @@ export default function HomePage() {
       >
         Privacidade
       </Link>
+      <Link
+        href="/notificacoes"
+        className="inline-flex min-h-11 items-center self-start rounded-md border border-line-strong bg-surface px-4 text-label hover:bg-surface-inset"
+      >
+        Notificações
+      </Link>
       <IosInstallHint />
       <p className="text-body text-ink-muted">Em desenvolvimento...</p>
     </main>
@@ -56,11 +63,7 @@ async function Greeting() {
   return (
     <header className="flex items-center justify-between">
       <h1 className="font-display text-title">Olá, {profile.display_name}</h1>
-      <form action="/auth/signout" method="post">
-        <button type="submit" className="min-h-11 rounded-md px-3 py-2 text-label text-ink-muted hover:bg-surface-inset">
-          Sair
-        </button>
-      </form>
+      <SignOutButton />
     </header>
   );
 }
