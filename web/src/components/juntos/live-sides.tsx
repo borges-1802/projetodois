@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { TwoSides } from "./two-sides";
-import type { Person } from "@/lib/juntos/identity";
+import { NudgeButton } from "./nudge-button";
+import { TwoSides, type TogetherSide } from "./two-sides";
+import type { Identity, Person } from "@/lib/juntos/identity";
 import { buildSide, type StatusRow } from "@/lib/juntos/status";
 import { createClient } from "@/lib/supabase/client";
 
@@ -43,10 +44,14 @@ export function LiveSides({ meId, people, rows }: { meId: string; people: Person
   }, [router]);
 
   const elapsed = clock.rows === rows ? clock.elapsed : 0;
-  return (
-    <TwoSides
-      left={buildSide("user-one", meId, people, rows, elapsed)}
-      right={buildSide("user-two", meId, people, rows, elapsed)}
-    />
-  );
+  // o botão de toque só entra no cartão da outra pessoa, qualquer que seja o status dela
+  const side = (identity: Identity): TogetherSide => {
+    const built = buildSide(identity, meId, people, rows, elapsed);
+    const person = people.find((p) => p.identity === identity);
+    return person && person.userId !== meId && !("pending" in built)
+      ? { ...built, action: <NudgeButton to={person.userId} /> }
+      : built;
+  };
+
+  return <TwoSides left={side("user-one")} right={side("user-two")} />;
 }
