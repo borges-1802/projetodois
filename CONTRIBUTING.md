@@ -71,13 +71,17 @@ Nunca commitar `.env.local`, chaves ou dumps do banco. Antes de commitar, confir
 - Da `develop` para a `main` (publicação): sempre **Create a merge commit**. Com *squash* as duas branches divergem. A `main` é a produção: aplique as migrations antes do merge.
 - `develop` e `main` são protegidas: nada entra por push direto.
 
+### Testes no dia a dia
+
+`npm.cmd run test:changed` roda os testes ligados ao que mudou em relação à `develop`, mais a auditoria de RLS. Se o `package.json` ou a configuração do Vitest mudarem, roda todos. O Vitest não enxerga o SQL: ao alterar uma migration antiga, rode `npm.cmd test`.
+
 ### Checklist de revisão
 
 - [ ] Toda tabela nova tem RLS e políticas na mesma migration
 - [ ] Teste de permissão: o outro usuário não lê nem altera
 - [ ] Entrada validada no servidor (Zod)
 - [ ] Nenhuma chave secreta em código de cliente ou no Git
-- [ ] `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test` e `npm.cmd run build` passam
+- [ ] `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run test:changed` e `npm.cmd run build` passam (a CI roda todos os testes)
 - [ ] Texto da interface em português, mobile first
 
 ## Labels
