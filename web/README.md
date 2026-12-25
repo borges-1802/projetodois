@@ -30,6 +30,16 @@ Comandos úteis: `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test`, `n
    ```
    Bloquear sem apagar: `update private.allowed_emails set blocked_at = now() where email = '...';`
 
+## Notificações e toque (opcional)
+
+Sem estas variáveis o app funciona, só não envia notificações.
+
+1. Gere o par de chaves uma vez: `npx.cmd web-push generate-vapid-keys`.
+2. No `.env.local` (e na Vercel), preencha `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` (o endereço do site, com `https://`, ou um `mailto:`).
+3. Para o toque, preencha também `SUPABASE_SERVICE_ROLE_KEY` com a chave secreta do **mesmo** projeto. Só no servidor: nunca com `NEXT_PUBLIC_` e nunca no Git.
+
+O *service worker* só é registrado no build de produção (ou ao ativar as notificações). No iPhone, o app precisa estar instalado pela Tela de Início (iOS 16.4 ou mais novo).
+
 ## Testes de permissão
 
 Rodam direto no Postgres, cada teste numa transação desfeita no fim. Use um banco de **teste**:
