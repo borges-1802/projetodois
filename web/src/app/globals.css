@@ -44,6 +44,9 @@
   --warning-tint: #3a2e0f;
   --danger-text: #fca5a5;
   --danger-tint: #4a1d26;
+  --notice-danger: rgb(248 113 113 / 16%);
+  --notice-warning: rgb(252 211 77 / 13%);
+  --notice-success: rgb(110 231 183 / 13%);
 
   --subject-sky: #7dd3fc;
   --subject-teal: #5eead4;
@@ -95,6 +98,9 @@
   --color-warning-tint: var(--warning-tint);
   --color-danger-text: var(--danger-text);
   --color-danger-tint: var(--danger-tint);
+  --color-notice-danger: var(--notice-danger);
+  --color-notice-warning: var(--notice-warning);
+  --color-notice-success: var(--notice-success);
   --color-subject-sky: var(--subject-sky);
   --color-subject-teal: var(--subject-teal);
   --color-subject-emerald: var(--subject-emerald);

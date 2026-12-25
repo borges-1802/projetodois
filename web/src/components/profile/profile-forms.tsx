@@ -5,22 +5,14 @@ import { removePhoto, saveProfile, uploadPhoto, type ProfileState } from "@/app/
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { Notice } from "@/components/ui/notice";
 import { guard, NO_ANSWER, NO_ANSWER_KEPT } from "@/lib/forms/guard";
 import { useFormAction } from "@/lib/forms/use-form-action";
 import { PHOTO_ERROR } from "@/lib/profile/schema";
 
 const SIDE = 1024;
-const PHOTO_FAILURE: ProfileState = { message: NO_ANSWER };
-const PROFILE_FAILURE: NonNullable<ProfileState> = { message: NO_ANSWER_KEPT };
-
-function Message({ state }: { state: ProfileState }) {
-  if (!state) return null;
-  return (
-    <p role={state.ok ? "status" : "alert"} className={state.ok ? "text-body text-ink-muted" : "text-body text-danger-text"}>
-      {state.message}
-    </p>
-  );
-}
+const PHOTO_FAILURE: ProfileState = NO_ANSWER;
+const PROFILE_FAILURE: NonNullable<ProfileState> = NO_ANSWER_KEPT;
 
 // Reduz no próprio aparelho antes de enviar (o canvas já descarta EXIF e localização; o servidor grava de novo).
 async function shrink(file: File): Promise<Blob | null> {
@@ -45,7 +37,7 @@ export function PhotoForm({ name, src, hasOwnPhoto }: { name: string; src?: stri
     startTransition(async () => {
       const blob = await shrink(file).catch(() => null);
       input.value = "";
-      if (!blob) return setState({ message: PHOTO_ERROR });
+      if (!blob) return setState(PHOTO_ERROR);
       const data = new FormData();
       data.set("photo", blob, "foto.jpg");
       setState(await guard(() => uploadPhoto(data), PHOTO_FAILURE));
@@ -66,7 +58,7 @@ export function PhotoForm({ name, src, hasOwnPhoto }: { name: string; src?: stri
           Remover minha foto
         </Button>
       )}
-      <Message state={state} />
+      {state && <Notice message={state} />}
     </div>
   );
 }
@@ -97,7 +89,7 @@ export function ProfileForm({ name, timezone, zones }: { name: string; timezone:
       <Button type="submit" disabled={pending}>
         {pending ? "Salvando..." : failed ? "Tentar de novo" : "Salvar"}
       </Button>
-      <Message state={state} />
+      {state && <Notice message={state} />}
     </form>
   );
 }

@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { SAVE_FAILED, warning } from "@/lib/forms/notice";
 import { isPlainName } from "@/lib/subjects/schema";
 
-export const PROFILE_ERROR = "Não foi possível salvar. Tente de novo.";
-export const PHOTO_ERROR = "Use uma imagem JPG, PNG ou WebP de até 1 MB.";
+export const PROFILE_ERROR = SAVE_FAILED;
+export const PHOTO_ERROR = warning("Esta foto não pode ser usada", "Use JPG, PNG ou WebP de até 1 MB.");
 export const PHOTO_MAX_BYTES = 1024 * 1024;
 
 const isTimeZone = (value: string) => {

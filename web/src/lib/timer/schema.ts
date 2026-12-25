@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ACTION_FAILED, warning, type NoticeMessage } from "@/lib/forms/notice";
 
 export const startSchema = z.object({ subject_id: z.uuid(), pomodoro: z.enum(["1"]).nullable().default(null) });
 
@@ -10,7 +11,7 @@ export const pomodoroSchema = z.object({
   rest: z.coerce.number().int().min(1).max(60),
 });
 
-export const INVALID_POMODORO = "Use de 1 a 120 minutos de foco e de 1 a 60 de pausa.";
+export const INVALID_POMODORO = warning("Confira os minutos", "Foco de 1 a 120 e pausa de 1 a 60.");
 
 export const transitionSchema = z.object({
   session_id: z.uuid(),
@@ -24,20 +25,21 @@ export const transitionSchema = z.object({
   confirmed: z.enum(["1"]).nullable().default(null),
 });
 
-export const INVALID_END = "Escolha um horário entre a última retomada e agora.";
+export const INVALID_END = warning("Confira o horário", "Use entre a última retomada e agora.");
 
-export const TIMER_ERROR = "Não foi possível concluir. Tente de novo.";
+export const TIMER_ERROR = ACTION_FAILED;
+export const NO_SUBJECT = warning("Falta a matéria", "Escolha uma para começar.");
 
-const RESULT_MESSAGES: Record<string, string> = {
-  already_open: "Você já tem uma sessão em andamento.",
-  subject_unavailable: "Essa matéria não está disponível para iniciar.",
-  stale: "Essa sessão mudou em outro lugar. A tela foi atualizada.",
-  confirm_required: "Esta sessão começou há mais de 12 h. Confirme o horário antes de encerrar.",
+const RESULT_MESSAGES: Record<string, NoticeMessage> = {
+  already_open: warning("Você já tem uma sessão aberta", "A tela foi atualizada."),
+  subject_unavailable: warning("Esta matéria não está disponível", "Escolha outra para começar."),
+  stale: warning("A sessão tinha mudado", "A tela foi atualizada."),
+  confirm_required: warning("Sessão aberta há mais de 12 h", "Confirme o horário para encerrar."),
   invalid_end: INVALID_END,
-  end_not_allowed: "Uma sessão pausada termina no horário da pausa.",
+  end_not_allowed: warning("A sessão está pausada", "Ela termina no horário da pausa."),
 };
 
-export function resultMessage(result: unknown): string | null {
+export function resultMessage(result: unknown): NoticeMessage | null {
   if (result === "ok") return null;
   return typeof result === "string" && Object.hasOwn(RESULT_MESSAGES, result) ? RESULT_MESSAGES[result] : TIMER_ERROR;
 }

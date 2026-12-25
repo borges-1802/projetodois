@@ -1,15 +1,14 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { SAVE_FAILED, type NoticeMessage } from "@/lib/forms/notice";
 import { createClient } from "@/lib/supabase/server";
 import { idSchema, parseSemester, parseSubject, type FieldErrors } from "@/lib/subjects/schema";
 
 // UC03 (#30, #31): semestres e matérias. Tudo roda com a sessão da pessoa (o RLS vale): o dono vem do banco
 // (default auth.uid()), nunca do formulário. Só os campos conhecidos são lidos, e tudo passa pelo Zod.
 
-export type FormState = { message?: string; fieldErrors?: FieldErrors } | null;
-
-const SAVE_ERROR = "Não foi possível salvar. Tente de novo.";
+export type FormState = { message?: NoticeMessage; fieldErrors?: FieldErrors } | null;
 
 // Lê só os campos esperados, sempre como texto. O que mais vier no formulário é ignorado.
 function read(formData: FormData, keys: string[]): Record<string, string> {
@@ -41,15 +40,15 @@ export async function saveSemester(_previous: FormState, formData: FormData): Pr
 
   const hasId = (formData.get("id") ?? "") !== "";
   const id = readId(formData);
-  if (hasId && !id) return { message: SAVE_ERROR };
+  if (hasId && !id) return { message: SAVE_FAILED };
 
   const supabase = await currentSupabase();
   if (id) {
     const { data, error } = await supabase.from("semesters").update(parsed.data).eq("id", id).select("id");
-    if (error || !data || data.length === 0) return { message: SAVE_ERROR };
+    if (error || !data || data.length === 0) return { message: SAVE_FAILED };
   } else {
     const { error } = await supabase.from("semesters").insert(parsed.data);
-    if (error) return { message: SAVE_ERROR };
+    if (error) return { message: SAVE_FAILED };
   }
   redirect("/materias");
 }
@@ -60,15 +59,15 @@ export async function saveSubject(_previous: FormState, formData: FormData): Pro
 
   const hasId = (formData.get("id") ?? "") !== "";
   const id = readId(formData);
-  if (hasId && !id) return { message: SAVE_ERROR };
+  if (hasId && !id) return { message: SAVE_FAILED };
 
   const supabase = await currentSupabase();
   if (id) {
     const { data, error } = await supabase.from("subjects").update(parsed.data).eq("id", id).select("id");
-    if (error || !data || data.length === 0) return { message: SAVE_ERROR };
+    if (error || !data || data.length === 0) return { message: SAVE_FAILED };
   } else {
     const { error } = await supabase.from("subjects").insert(parsed.data);
-    if (error) return { message: SAVE_ERROR };
+    if (error) return { message: SAVE_FAILED };
   }
   redirect("/materias");
 }

@@ -8,6 +8,7 @@ import { Field } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { cn } from "@/lib/cn";
 import { NO_ANSWER } from "@/lib/forms/guard";
+import { warning } from "@/lib/forms/notice";
 import { useFormAction } from "@/lib/forms/use-form-action";
 import { subjectColor } from "@/lib/subjects/colors";
 import { formatMinutes } from "@/lib/subjects/format";
@@ -112,13 +113,13 @@ function useResyncOnReturn() {
   }, [router]);
 }
 
-const TIMER_FAILURE: NonNullable<TimerState> = { message: NO_ANSWER };
+const TIMER_FAILURE: NonNullable<TimerState> = NO_ANSWER;
 
 type TimerForm = ReturnType<typeof useFormAction<NonNullable<TimerState>>>;
 
 function Message({ timer }: { timer: TimerForm }) {
   if (!timer.state) return null;
-  return <Notice tone={timer.failed ? "danger" : "warning"}>{timer.state.message}</Notice>;
+  return <Notice message={timer.state} />;
 }
 
 // O som do pomodoro só pode ser liberado dentro do toque da pessoa.
@@ -155,11 +156,14 @@ function Stopwatch({
   return (
     <div className="space-y-4">
       {(alerts.longRunning || alerts.longPaused) && (
-        <p role="status" className="rounded-md bg-warning-tint px-4 py-3 text-body text-warning-text">
-          {alerts.longPaused
-            ? `Pausada há ${duration(session.pausedForMs)}. Retomar ou encerrar?`
-            : `Esta sessão está aberta há ${duration(elapsed)}. Você ainda está estudando? Se parou antes, use “Parei antes” em vez de pausar.`}
-        </p>
+        <Notice
+          role="status"
+          message={
+            alerts.longPaused
+              ? warning(`Pausada há ${duration(session.pausedForMs)}`, "Retome ou encerre a sessão.")
+              : warning(`Sessão aberta há ${duration(elapsed)}`, "Se parou antes, use “Parei antes”.")
+          }
+        />
       )}
       <article className="overflow-hidden rounded-xs border border-line bg-surface">
         <div aria-hidden className={cn("h-1.5", subjectColor(session.subjectColor).fill)} />

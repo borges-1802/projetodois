@@ -57,8 +57,8 @@ describe("UC04: validação das ações", () => {
 
   it("traduz as respostas do banco; o desconhecido vira erro genérico", () => {
     expect(resultMessage("ok")).toBeNull();
-    expect(resultMessage("already_open")).toBe("Você já tem uma sessão em andamento.");
-    expect(resultMessage("stale")).toContain("mudou em outro lugar");
+    expect(resultMessage("already_open")?.title).toBe("Você já tem uma sessão aberta");
+    expect(resultMessage("stale")?.title).toBe("A sessão tinha mudado");
     for (const unknown of ["", "toString", "__proto__", null, 1]) expect(resultMessage(unknown)).toBe(TIMER_ERROR);
   });
 });

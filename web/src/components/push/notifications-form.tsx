@@ -4,14 +4,15 @@ import { useEffect, useState, useTransition } from "react";
 import { isSubscribed, removeSubscription, saveSubscription, sendTestNotification } from "@/app/notificacoes/actions";
 import { IosInstallHint } from "@/components/pwa/ios-install-hint";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { danger, success, warning, type NoticeMessage } from "@/lib/forms/notice";
 import { currentSubscription, pushSupported, subscribeDevice } from "@/lib/push/client";
 
 type State = "loading" | "unsupported" | "denied" | "off" | "on";
-type Message = { text: string; error: boolean };
 
 export function NotificationsForm({ publicKey }: { publicKey: string }) {
   const [state, setState] = useState<State>("loading");
-  const [message, setMessage] = useState<Message | null>(null);
+  const [message, setMessage] = useState<NoticeMessage | null>(null);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -26,13 +27,13 @@ export function NotificationsForm({ publicKey }: { publicKey: string }) {
       .then(setState);
   }, []);
 
-  function run(task: () => Promise<Message | null>) {
+  function run(task: () => Promise<NoticeMessage | null>) {
     setMessage(null);
     startTransition(async () => {
       try {
         setMessage(await task());
       } catch {
-        setMessage({ text: "Algo deu errado neste aparelho. Tente de novo.", error: true });
+        setMessage(danger("Algo deu errado neste aparelho", "Tente de novo."));
       }
     });
   }
@@ -48,10 +49,10 @@ export function NotificationsForm({ publicKey }: { publicKey: string }) {
       const error = await saveSubscription(subscription.toJSON());
       if (error) {
         await subscription.unsubscribe();
-        return { text: error, error: true };
+        return error;
       }
       setState("on");
-      return { text: "Notificações ativadas neste aparelho.", error: false };
+      return success("Notificações ativadas", "Só neste aparelho.");
     });
 
   const disable = () =>
@@ -59,30 +60,23 @@ export function NotificationsForm({ publicKey }: { publicKey: string }) {
       const subscription = await currentSubscription();
       if (subscription) {
         const error = await removeSubscription(subscription.endpoint);
-        if (error) return { text: error, error: true };
+        if (error) return error;
         await subscription.unsubscribe();
       }
       setState("off");
-      return { text: "Notificações desativadas neste aparelho.", error: false };
+      return success("Notificações desativadas", "Só neste aparelho.");
     });
 
   const test = () =>
     run(async () => {
       const subscription = await currentSubscription();
       const error = await sendTestNotification(subscription?.endpoint);
-      return error ? { text: error, error: true } : { text: "Teste enviado. Ele chega em alguns segundos.", error: false };
+      return error ?? success("Teste enviado", "Ele chega em alguns segundos.");
     });
 
   return (
     <div className="space-y-4">
-      {message && (
-        <p
-          role={message.error ? "alert" : "status"}
-          className={message.error ? "rounded-md bg-danger-tint px-4 py-3 text-body text-danger-text" : "text-body text-ink"}
-        >
-          {message.text}
-        </p>
-      )}
+      {message && <Notice message={message} />}
       {state === "loading" && <div className="h-12 animate-pulse rounded-md bg-surface" />}
       {state === "unsupported" && (
         <>
@@ -93,9 +87,7 @@ export function NotificationsForm({ publicKey }: { publicKey: string }) {
         </>
       )}
       {state === "denied" && (
-        <p className="text-body text-ink-muted">
-          As notificações estão bloqueadas para este site. Libere nas configurações do navegador e volte aqui.
-        </p>
+        <Notice role="status" message={warning("Notificações bloqueadas", "Libere nas configurações do navegador.")} />
       )}
       {state === "off" && (
         <Button size="lg" fullWidth disabled={pending} onClick={enable}>
