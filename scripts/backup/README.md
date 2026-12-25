@@ -12,7 +12,7 @@ Cópia dos dados do Supabase, **criptografada**, guardada **fora do Supabase**, 
 
 Ficam de fora de propósito: sessões e tokens de login (`auth.sessions`, `auth.refresh_tokens`) e a estrutura do próprio Supabase. A estrutura do app já está no Git (`web/supabase/migrations`).
 
-**Arquivos da Storage** (fotos): ainda não existem. Quando o bucket de fotos nascer (#18), este backup precisa passar a incluí-los.
+**Arquivos da Storage** (fotos do perfil, bucket `avatars`): **ainda não entram no backup**. Depois de uma restauração, quem tinha foto própria precisa enviá-la de novo; até lá o app mostra a inicial.
 
 ## Uma vez só: preparar a máquina
 
