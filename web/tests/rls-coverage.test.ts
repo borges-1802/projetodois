@@ -67,6 +67,9 @@ describe.skipIf(!databaseUrl)("Segurança: cobertura genérica de RLS", () => {
         create policy "contorna" on public.zz_or_contorna for select to authenticated
           using ((select private.is_allowed()) or user_id = (select auth.uid()));
 
+        -- política de canal do Realtime que libera qualquer pessoa logada
+        create policy "zz_canal" on realtime.messages for select to authenticated using (true);
+
         -- view sem security_invoker e view materializada
         create view public.zz_view as select 1 as x;
         create materialized view public.zz_matview as select 1 as x;
@@ -96,6 +99,8 @@ describe.skipIf(!databaseUrl)("Segurança: cobertura genérica de RLS", () => {
       expect(has('public.zz_sem_is_allowed / política "esquece": não chama')).toBe(true);
       expect(has('public.zz_sem_is_allowed / política "insere": não chama')).toBe(true);
       expect(has('public.zz_or_contorna / política "contorna"')).toBe(true);
+      expect(has('realtime.messages / política "zz_canal": condição "true"')).toBe(true);
+      expect(has('realtime.messages / política "zz_canal": não chama')).toBe(true);
       expect(has("public.zz_view: view sem security_invoker")).toBe(true);
       expect(has("public.zz_matview: view materializada")).toBe(true);
       expect(has("public.zz_definer(): SECURITY DEFINER")).toBe(true);
