@@ -10,7 +10,8 @@ export function buildCsp(nonce: string, { dev, supabaseUrl }: CspOptions): strin
     "script-src": ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(dev ? ["'unsafe-eval'"] : [])],
     // em desenvolvimento o Next injeta estilos sem nonce; um nonce aqui anularia o 'unsafe-inline'
     "style-src": ["'self'", dev ? "'unsafe-inline'" : `'nonce-${nonce}'`],
-    "img-src": ["'self'", "blob:", "data:"],
+    // fotos: link temporário do Storage e a foto da conta Google
+    "img-src": ["'self'", "blob:", "data:", supabase, "https://lh3.googleusercontent.com"],
     "font-src": ["'self'"],
     // REST/Auth e o WebSocket do Realtime
     "connect-src": ["'self'", supabase, realtime],

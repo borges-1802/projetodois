@@ -73,9 +73,9 @@ jobs:
       - run: npm ci
 
       # Supabase local pela CLI fixada no package-lock. Aplica as migrations de supabase/migrations.
-      # Só sobem o banco, a autenticação e a API; o resto não é usado pelos testes.
+      # Só sobem o banco, a autenticação, a API e o Storage (as políticas de arquivos dependem do schema dele).
       - name: Subir o Supabase local
-        run: npx supabase start -x studio,mailpit,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor
+        run: npx supabase start -x studio,mailpit,imgproxy,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor
         env:
           # Valores fictícios: o config.jsonc exige as variáveis do Google, mas o login real não roda aqui.
           SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ci-cliente-ficticio
