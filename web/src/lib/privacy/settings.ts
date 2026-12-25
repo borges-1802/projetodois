@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { danger } from "@/lib/forms/notice";
 
 // UC07 (#25): as cinco categorias de ocultação, na ordem da tela. A coluna é a mesma de privacy_settings.
 
@@ -13,7 +14,7 @@ export const PRIVACY_ITEMS = [
     column: "hide_status",
     label: "Ocultar status",
     effect: "Com isto ligado, o outro vê seu status como indisponível, sem saber o motivo.",
-    ready: false,
+    ready: true,
   },
   {
     column: "hide_performance",
@@ -45,4 +46,6 @@ export const privacyChangeSchema = z.object({
   hidden: z.boolean(),
 });
 
-export const PRIVACY_ERROR = "Não foi possível salvar. A escolha anterior continua valendo.";
+export const PRIVACY_ERROR = danger("Não foi possível salvar", "A escolha anterior continua valendo.");
+
+export const PRIVACY_NO_ANSWER = danger("Sem resposta do servidor", "Recarregue para ver o que está valendo.");

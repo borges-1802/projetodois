@@ -1,18 +1,14 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
 import { saveSession, setSessionArchived, type HistoryState } from "@/app/hoje/sessao/actions";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { Notice } from "@/components/ui/notice";
+import { NO_ANSWER, NO_ANSWER_KEPT } from "@/lib/forms/guard";
+import { useFormAction } from "@/lib/forms/use-form-action";
 
-function Message({ state }: { state: HistoryState }) {
-  if (!state) return null;
-  return (
-    <p role="alert" className="rounded-md bg-danger-tint px-4 py-3 text-body text-danger-text">
-      {state.message}
-    </p>
-  );
-}
+const SAVE_FAILURE: NonNullable<HistoryState> = NO_ANSWER_KEPT;
+const ARCHIVE_FAILURE: NonNullable<HistoryState> = NO_ANSWER;
 
 export function EditSessionForm({
   session,
@@ -28,24 +24,15 @@ export function EditSessionForm({
     options: { id: string; name: string }[];
   };
 }) {
-  const [saveState, save, saving] = useActionState(saveSession, null);
-  const [archiveState, archive, archiving] = useActionState(setSessionArchived, null);
+  const save = useFormAction(saveSession, SAVE_FAILURE);
+  const archive = useFormAction(setSessionArchived, ARCHIVE_FAILURE);
 
   return (
     <div className="space-y-6">
       {!session.archived && (
-        <form
-          action={save}
-          // sem isto o React limpa o formulário após o envio, e um erro apagaria o que foi digitado
-          onSubmit={(event) => {
-            event.preventDefault();
-            const data = new FormData(event.currentTarget);
-            startTransition(() => save(data));
-          }}
-          className="space-y-5"
-        >
+        <form {...save.form} className="space-y-5">
           <input type="hidden" name="id" value={session.id} />
-          <Message state={saveState} />
+          {save.state && <Notice message={save.state} />}
           <div className="space-y-2">
             <label htmlFor="subject_id" className="block text-label text-ink">
               Matéria
@@ -73,18 +60,18 @@ export function EditSessionForm({
             required
             hint="O tempo estudado é o fim menos o início, menos a pausa."
           />
-          <Button type="submit" size="lg" fullWidth disabled={saving}>
-            {saving ? "Salvando" : "Salvar"}
+          <Button type="submit" size="lg" fullWidth disabled={save.pending}>
+            {save.pending ? "Salvando" : save.failed ? "Tentar de novo" : "Salvar"}
           </Button>
         </form>
       )}
 
-      <form action={archive} className="space-y-2">
+      <form {...archive.form} className="space-y-2">
         <input type="hidden" name="id" value={session.id} />
         <input type="hidden" name="day" value={session.day} />
         <input type="hidden" name="archived" value={session.archived ? "0" : "1"} />
-        <Message state={archiveState} />
-        <Button type="submit" variant="secondary" fullWidth disabled={archiving}>
+        {archive.state && <Notice message={archive.state} />}
+        <Button type="submit" variant="secondary" fullWidth disabled={archive.pending}>
           {session.archived ? "Restaurar sessão" : "Arquivar sessão"}
         </Button>
         <p className="text-caption text-ink-muted">

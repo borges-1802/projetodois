@@ -20,13 +20,43 @@ export default function TodayPage({ searchParams }: { searchParams: SearchParams
           Início
         </Link>
       </header>
-      <Suspense fallback={<div className="h-48 animate-pulse rounded-md bg-surface" />}>
+      <Suspense fallback={<TimerSkeleton />}>
         <Timer />
       </Suspense>
-      <Suspense fallback={<div className="h-32 animate-pulse rounded-md bg-surface" />}>
+      <Suspense fallback={<HistorySkeleton />}>
         <History searchParams={searchParams} />
       </Suspense>
     </main>
+  );
+}
+
+function TimerSkeleton() {
+  return (
+    <div role="status" className="animate-pulse overflow-hidden rounded-xs border border-line bg-surface">
+      <span className="sr-only">Carregando</span>
+      <div className="h-1.5 bg-line" />
+      <div className="space-y-5 p-5">
+        <div className="space-y-2">
+          <div className="h-3 w-2/5 rounded-md bg-surface-inset" />
+          <div className="h-7 w-3/4 rounded-md bg-surface-inset" />
+        </div>
+        <div className="h-14 w-5/6 rounded-md bg-surface-inset" />
+        <div className="flex gap-3">
+          <div className="h-12 w-24 rounded-md bg-surface-inset" />
+          <div className="h-12 w-28 rounded-md bg-surface-inset" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function HistorySkeleton() {
+  return (
+    <div aria-hidden className="animate-pulse space-y-3">
+      <div className="h-6 w-1/2 rounded-md bg-surface-inset" />
+      <div className="h-12 rounded-md bg-surface-inset" />
+      <div className="h-12 rounded-md bg-surface-inset" />
+    </div>
   );
 }
 

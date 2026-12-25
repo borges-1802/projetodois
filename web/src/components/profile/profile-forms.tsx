@@ -1,22 +1,18 @@
 "use client";
 
-import { useActionState, useState, useTransition, type ChangeEvent } from "react";
+import { useState, useTransition, type ChangeEvent } from "react";
 import { removePhoto, saveProfile, uploadPhoto, type ProfileState } from "@/app/perfil/actions";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { Notice } from "@/components/ui/notice";
+import { guard, NO_ANSWER, NO_ANSWER_KEPT } from "@/lib/forms/guard";
+import { useFormAction } from "@/lib/forms/use-form-action";
 import { PHOTO_ERROR } from "@/lib/profile/schema";
 
 const SIDE = 1024;
-
-function Message({ state }: { state: ProfileState }) {
-  if (!state) return null;
-  return (
-    <p role={state.ok ? "status" : "alert"} className={state.ok ? "text-body text-ink-muted" : "text-body text-danger-text"}>
-      {state.message}
-    </p>
-  );
-}
+const PHOTO_FAILURE: ProfileState = NO_ANSWER;
+const PROFILE_FAILURE: NonNullable<ProfileState> = NO_ANSWER_KEPT;
 
 // Reduz no próprio aparelho antes de enviar (o canvas já descarta EXIF e localização; o servidor grava de novo).
 async function shrink(file: File): Promise<Blob | null> {
@@ -39,17 +35,12 @@ export function PhotoForm({ name, src, hasOwnPhoto }: { name: string; src?: stri
     const file = input.files?.[0];
     if (!file) return;
     startTransition(async () => {
-      try {
-        const blob = await shrink(file);
-        if (!blob) return setState({ message: PHOTO_ERROR });
-        const data = new FormData();
-        data.set("photo", blob, "foto.jpg");
-        setState(await uploadPhoto(data));
-      } catch {
-        setState({ message: PHOTO_ERROR });
-      } finally {
-        input.value = "";
-      }
+      const blob = await shrink(file).catch(() => null);
+      input.value = "";
+      if (!blob) return setState(PHOTO_ERROR);
+      const data = new FormData();
+      data.set("photo", blob, "foto.jpg");
+      setState(await guard(() => uploadPhoto(data), PHOTO_FAILURE));
     });
   }
 
@@ -63,19 +54,19 @@ export function PhotoForm({ name, src, hasOwnPhoto }: { name: string; src?: stri
         </label>
       </div>
       {hasOwnPhoto && (
-        <Button variant="secondary" disabled={pending} onClick={() => startTransition(async () => setState(await removePhoto()))}>
+        <Button variant="secondary" disabled={pending} onClick={() => startTransition(async () => setState(await guard(removePhoto, PHOTO_FAILURE)))}>
           Remover minha foto
         </Button>
       )}
-      <Message state={state} />
+      {state && <Notice message={state} />}
     </div>
   );
 }
 
 export function ProfileForm({ name, timezone, zones }: { name: string; timezone: string; zones: string[] }) {
-  const [state, action, pending] = useActionState(saveProfile, null);
+  const { state, pending, failed, form } = useFormAction(saveProfile, PROFILE_FAILURE);
   return (
-    <form action={action} className="space-y-4">
+    <form {...form} className="space-y-4">
       <Field label="Nome" name="display_name" defaultValue={name} maxLength={60} required autoComplete="nickname" />
       <div className="space-y-2">
         <label htmlFor="timezone" className="block text-label text-ink">
@@ -96,9 +87,9 @@ export function ProfileForm({ name, timezone, zones }: { name: string; timezone:
         </select>
       </div>
       <Button type="submit" disabled={pending}>
-        {pending ? "Salvando..." : "Salvar"}
+        {pending ? "Salvando..." : failed ? "Tentar de novo" : "Salvar"}
       </Button>
-      <Message state={state} />
+      {state && <Notice message={state} />}
     </form>
   );
 }

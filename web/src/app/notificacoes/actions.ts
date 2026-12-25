@@ -2,14 +2,15 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { danger, warning, type NoticeMessage } from "@/lib/forms/notice";
 import { MUTE_OPTIONS, muteUntil } from "@/lib/nudges/mute";
 import { sendPush } from "@/lib/push/send";
 import { endpointSchema, subscriptionSchema } from "@/lib/push/schema";
 import { requireSession } from "@/lib/subjects/load";
 
-const SAVE_ERROR = "Não foi possível ativar neste aparelho. Tente de novo.";
+const SAVE_ERROR = danger("Não foi possível ativar", "Tente de novo neste aparelho.");
 
-export async function saveSubscription(input: unknown): Promise<string | null> {
+export async function saveSubscription(input: unknown): Promise<NoticeMessage | null> {
   const parsed = subscriptionSchema.safeParse(input);
   if (!parsed.success) return SAVE_ERROR;
 
@@ -31,17 +32,17 @@ export async function isSubscribed(endpoint: unknown): Promise<boolean> {
   return Boolean(data);
 }
 
-export async function removeSubscription(endpoint: unknown): Promise<string | null> {
+export async function removeSubscription(endpoint: unknown): Promise<NoticeMessage | null> {
   const parsed = endpointSchema.safeParse(endpoint);
   if (!parsed.success) return null; // nada gravado com um endereço assim
 
   const { supabase } = await requireSession();
   const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", parsed.data);
-  return error ? "Não foi possível desativar. Tente de novo." : null;
+  return error ? danger("Não foi possível desativar", "Tente de novo.") : null;
 }
 
-export async function sendTestNotification(endpoint: unknown): Promise<string | null> {
-  const failed = "Não foi possível enviar o teste.";
+export async function sendTestNotification(endpoint: unknown): Promise<NoticeMessage | null> {
+  const failed = danger("Não foi possível enviar o teste", "Tente de novo.");
   const parsed = endpointSchema.safeParse(endpoint);
   if (!parsed.success) return failed;
 
@@ -53,16 +54,16 @@ export async function sendTestNotification(endpoint: unknown): Promise<string | 
     .eq("endpoint", parsed.data)
     .maybeSingle();
   if (error) return failed;
-  if (!data) return "Este aparelho não está mais inscrito. Desative e ative de novo.";
+  if (!data) return warning("Este aparelho não está inscrito", "Desative e ative de novo.");
 
   const result = await sendPush(data, { title: "Nossa Sala", body: "As notificações estão funcionando.", url: "/notificacoes" });
   if (result === "gone") await supabase.from("push_subscriptions").delete().eq("endpoint", data.endpoint);
   return result === "sent" ? null : failed;
 }
 
-const MUTE_ERROR = "Não foi possível mudar o silêncio. Tente de novo.";
+const MUTE_ERROR = danger("Não foi possível mudar o silêncio", "Tente de novo.");
 
-export async function setMute(option: unknown): Promise<string | null> {
+export async function setMute(option: unknown): Promise<NoticeMessage | null> {
   const parsed = z.enum(MUTE_OPTIONS).safeParse(option);
   if (!parsed.success) return MUTE_ERROR;
 
@@ -75,7 +76,7 @@ export async function setMute(option: unknown): Promise<string | null> {
   return null;
 }
 
-export async function clearMute(): Promise<string | null> {
+export async function clearMute(): Promise<NoticeMessage | null> {
   const { supabase, userId } = await requireSession();
   const { error } = await supabase.from("nudge_mutes").delete().eq("user_id", userId);
   if (error) return MUTE_ERROR;

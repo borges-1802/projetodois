@@ -73,7 +73,7 @@ describe("UC24: validação da edição", () => {
 
   it("traduz as respostas do banco", () => {
     expect(historyMessage("ok")).toBeNull();
-    expect(historyMessage("overlap")).toContain("cruza");
+    expect(historyMessage("overlap")?.title).toBe("Este horário já tem uma sessão");
     for (const unknown of ["toString", "", null]) expect(historyMessage(unknown)).toBe(HISTORY_ERROR);
   });
 });

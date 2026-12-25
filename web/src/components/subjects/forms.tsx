@@ -1,19 +1,19 @@
 "use client";
 
-import { useActionState } from "react";
 import { saveSemester, saveSubject, type FormState } from "@/app/materias/actions";
 import { ColorPicker } from "@/components/subjects/color-picker";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { Notice } from "@/components/ui/notice";
+import { NO_ANSWER_KEPT } from "@/lib/forms/guard";
+import { useFormAction } from "@/lib/forms/use-form-action";
 import { DEFAULT_SUBJECT_COLOR } from "@/lib/subjects/colors";
 
-function FormMessage({ state }: { state: FormState }) {
-  if (!state?.message) return null;
-  return (
-    <p role="alert" className="rounded-md bg-danger-tint px-4 py-3 text-body text-danger-text">
-      {state.message}
-    </p>
-  );
+const FAILURE: NonNullable<FormState> = { message: NO_ANSWER_KEPT };
+
+function submitLabel(pending: boolean, failed: boolean) {
+  if (pending) return "Salvando";
+  return failed ? "Tentar de novo" : "Salvar";
 }
 
 export function SemesterForm({
@@ -21,18 +21,18 @@ export function SemesterForm({
 }: {
   initial?: { id: string; name: string; starts_on: string; ends_on: string };
 }) {
-  const [state, action, pending] = useActionState(saveSemester, null);
+  const { state, pending, failed, form } = useFormAction(saveSemester, FAILURE);
   const errors = state?.fieldErrors ?? {};
 
   return (
-    <form action={action} className="space-y-5">
+    <form {...form} className="space-y-5">
       {initial && <input type="hidden" name="id" value={initial.id} />}
-      <FormMessage state={state} />
+      {state?.message && <Notice message={state.message} />}
       <Field label="Nome" name="name" defaultValue={initial?.name} placeholder="2027.1" maxLength={60} required error={errors.name} />
       <Field label="Início" name="starts_on" type="date" defaultValue={initial?.starts_on} required error={errors.starts_on} />
       <Field label="Fim" name="ends_on" type="date" defaultValue={initial?.ends_on} required error={errors.ends_on} />
       <Button type="submit" size="lg" fullWidth disabled={pending}>
-        {pending ? "Salvando" : "Salvar"}
+        {submitLabel(pending, failed)}
       </Button>
     </form>
   );
@@ -54,14 +54,14 @@ export function SubjectForm({
     teacher: string;
   };
 }) {
-  const [state, action, pending] = useActionState(saveSubject, null);
+  const { state, pending, failed, form } = useFormAction(saveSubject, FAILURE);
   const errors = state?.fieldErrors ?? {};
   const selected = initial?.semester_id ?? semesters[0]?.id ?? "";
 
   return (
-    <form action={action} className="space-y-5">
+    <form {...form} className="space-y-5">
       {initial?.id && <input type="hidden" name="id" value={initial.id} />}
-      <FormMessage state={state} />
+      {state?.message && <Notice message={state.message} />}
 
       <div className="space-y-2">
         <label htmlFor="semester_id" className="block text-label text-ink">
@@ -98,7 +98,7 @@ export function SubjectForm({
       <Field label="Professor" name="teacher" defaultValue={initial?.teacher} maxLength={80} hint="Opcional." error={errors.teacher} />
 
       <Button type="submit" size="lg" fullWidth disabled={pending}>
-        {pending ? "Salvando" : "Salvar"}
+        {submitLabel(pending, failed)}
       </Button>
     </form>
   );

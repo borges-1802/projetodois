@@ -4,6 +4,8 @@ import Link from "next/link";
 import { SubjectRow } from "@/components/subjects/subject-row";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Chip } from "@/components/ui/chip";
+import { Notice } from "@/components/ui/notice";
+import { ACTION_FAILED } from "@/lib/forms/notice";
 import { formatDateBr, orderSemesters, todayIn } from "@/lib/subjects/format";
 import { loadMine } from "@/lib/subjects/load";
 
@@ -35,11 +37,7 @@ async function SubjectList({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      {erro === "1" && (
-        <p role="alert" className="rounded-md bg-danger-tint px-4 py-3 text-body text-danger-text">
-          Não foi possível concluir. Tente de novo.
-        </p>
-      )}
+      {erro === "1" && <Notice message={ACTION_FAILED} />}
 
       <div className="flex flex-wrap items-center gap-3">
         <ButtonLink href="/materias/semestre/novo" variant="secondary">

@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { archiveSemester } from "@/app/materias/actions";
+import { ArchiveForm } from "@/components/subjects/archive-form";
 import { SemesterForm } from "@/components/subjects/forms";
-import { Button } from "@/components/ui/button";
 import { idSchema } from "@/lib/subjects/schema";
 import { requireSession, type SemesterRow } from "@/lib/subjects/load";
 
@@ -33,12 +32,13 @@ async function Editor({ params }: { params: Params }) {
   if (!idSchema.safeParse(id).success) notFound();
 
   const { supabase, userId } = await requireSession();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("semesters")
     .select("id, name, starts_on, ends_on, archived_at")
     .eq("id", id)
     .eq("user_id", userId)
     .maybeSingle();
+  if (error) throw new Error("Não foi possível carregar o semestre.");
   const semester = data as SemesterRow | null;
   if (!semester) notFound();
 
@@ -47,14 +47,7 @@ async function Editor({ params }: { params: Params }) {
   return (
     <>
       <SemesterForm initial={semester} />
-      <form action={archiveSemester} className="space-y-2">
-        <input type="hidden" name="id" value={semester.id} />
-        <input type="hidden" name="archived" value={archived ? "0" : "1"} />
-        <Button type="submit" variant="secondary" fullWidth>
-          {archived ? "Desarquivar semestre" : "Arquivar semestre"}
-        </Button>
-        <p className="text-caption text-ink-muted">Nada é apagado: o semestre sai das listas, mas o histórico fica.</p>
-      </form>
+      <ArchiveForm kind="semester" id={semester.id} archived={archived} />
     </>
   );
 }

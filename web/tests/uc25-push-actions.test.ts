@@ -47,21 +47,21 @@ describe("UC25: actions de notificações", () => {
 
   it("aparelho gravado em outra conta, ou outra falha do banco, é erro", async () => {
     state.insertError = { code: "23505" };
-    expect(await saveSubscription(input)).toContain("Não foi possível ativar");
+    expect(await saveSubscription(input)).toMatchObject({ title: "Não foi possível ativar" });
     state.insertError = { code: "42501" };
     state.row = row;
-    expect(await saveSubscription(input)).toContain("Não foi possível ativar");
+    expect(await saveSubscription(input)).toMatchObject({ title: "Não foi possível ativar" });
   });
 
   it("falha ao ler não é confundida com aparelho não inscrito", async () => {
     state.readError = { code: "500" };
-    expect(await sendTestNotification(endpoint)).toBe("Não foi possível enviar o teste.");
+    expect(await sendTestNotification(endpoint)).toMatchObject({ title: "Não foi possível enviar o teste" });
   });
 
   it("apaga a inscrição que o serviço de push diz não existir mais", async () => {
     state.row = row;
     state.sent = "gone";
-    expect(await sendTestNotification(endpoint)).toBe("Não foi possível enviar o teste.");
+    expect(await sendTestNotification(endpoint)).toMatchObject({ title: "Não foi possível enviar o teste" });
     expect(state.deleted).toBe(1);
   });
 });
