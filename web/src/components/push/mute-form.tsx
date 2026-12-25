@@ -3,6 +3,9 @@
 import { useState, useTransition } from "react";
 import { clearMute, setMute } from "@/app/notificacoes/actions";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { guard, NO_ANSWER } from "@/lib/forms/guard";
+import type { NoticeMessage } from "@/lib/forms/notice";
 import type { MuteOption } from "@/lib/nudges/mute";
 
 const OPTIONS: [MuteOption, string][] = [
@@ -13,25 +16,17 @@ const OPTIONS: [MuteOption, string][] = [
 
 // UC06 (#55). muted: "até 14:30", ou null quando os toques estão chegando.
 export function MuteForm({ muted }: { muted: string | null }) {
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<NoticeMessage | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const run = (action: () => Promise<string | null>) =>
+  const run = (action: () => Promise<NoticeMessage | null>) =>
     startTransition(async () => {
-      try {
-        setError(await action());
-      } catch {
-        setError("Sem conexão. Tente de novo.");
-      }
+      setError(await guard(action, NO_ANSWER));
     });
 
   return (
     <div className="space-y-3">
-      {error && (
-        <p role="alert" className="rounded-md bg-danger-tint px-4 py-3 text-body text-danger-text">
-          {error}
-        </p>
-      )}
+      {error && <Notice message={error} />}
       {muted ? (
         <>
           <p role="status" className="text-body text-ink">

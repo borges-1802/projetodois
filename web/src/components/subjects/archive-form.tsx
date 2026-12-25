@@ -11,7 +11,7 @@ const KIND = {
   semester: { action: archiveSemester, noun: "semestre", note: "Nada é apagado: o semestre sai das listas, mas o histórico fica." },
 };
 
-const FAILURE = { message: NO_ANSWER };
+const FAILURE = NO_ANSWER;
 
 export function ArchiveForm({ kind, id, archived }: { kind: keyof typeof KIND; id: string; archived: boolean }) {
   const { action, noun, note } = KIND[kind];
@@ -25,7 +25,7 @@ export function ArchiveForm({ kind, id, archived }: { kind: keyof typeof KIND; i
     <form {...form} className="space-y-2">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="archived" value={archived ? "0" : "1"} />
-      {state && <Notice>{state.message}</Notice>}
+      {state && <Notice message={state} />}
       <Button type="submit" variant="secondary" fullWidth disabled={pending}>
         {`${archived ? "Desarquivar" : "Arquivar"} ${noun}`}
       </Button>

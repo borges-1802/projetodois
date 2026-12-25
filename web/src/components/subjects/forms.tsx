@@ -27,7 +27,7 @@ export function SemesterForm({
   return (
     <form {...form} className="space-y-5">
       {initial && <input type="hidden" name="id" value={initial.id} />}
-      {state?.message && <Notice>{state.message}</Notice>}
+      {state?.message && <Notice message={state.message} />}
       <Field label="Nome" name="name" defaultValue={initial?.name} placeholder="2027.1" maxLength={60} required error={errors.name} />
       <Field label="Início" name="starts_on" type="date" defaultValue={initial?.starts_on} required error={errors.starts_on} />
       <Field label="Fim" name="ends_on" type="date" defaultValue={initial?.ends_on} required error={errors.ends_on} />
@@ -61,7 +61,7 @@ export function SubjectForm({
   return (
     <form {...form} className="space-y-5">
       {initial?.id && <input type="hidden" name="id" value={initial.id} />}
-      {state?.message && <Notice>{state.message}</Notice>}
+      {state?.message && <Notice message={state.message} />}
 
       <div className="space-y-2">
         <label htmlFor="semester_id" className="block text-label text-ink">

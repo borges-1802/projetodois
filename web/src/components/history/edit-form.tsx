@@ -7,8 +7,8 @@ import { Notice } from "@/components/ui/notice";
 import { NO_ANSWER, NO_ANSWER_KEPT } from "@/lib/forms/guard";
 import { useFormAction } from "@/lib/forms/use-form-action";
 
-const SAVE_FAILURE: NonNullable<HistoryState> = { message: NO_ANSWER_KEPT };
-const ARCHIVE_FAILURE: NonNullable<HistoryState> = { message: NO_ANSWER };
+const SAVE_FAILURE: NonNullable<HistoryState> = NO_ANSWER_KEPT;
+const ARCHIVE_FAILURE: NonNullable<HistoryState> = NO_ANSWER;
 
 export function EditSessionForm({
   session,
@@ -32,7 +32,7 @@ export function EditSessionForm({
       {!session.archived && (
         <form {...save.form} className="space-y-5">
           <input type="hidden" name="id" value={session.id} />
-          {save.state && <Notice>{save.state.message}</Notice>}
+          {save.state && <Notice message={save.state} />}
           <div className="space-y-2">
             <label htmlFor="subject_id" className="block text-label text-ink">
               Matéria
@@ -70,7 +70,7 @@ export function EditSessionForm({
         <input type="hidden" name="id" value={session.id} />
         <input type="hidden" name="day" value={session.day} />
         <input type="hidden" name="archived" value={session.archived ? "0" : "1"} />
-        {archive.state && <Notice>{archive.state.message}</Notice>}
+        {archive.state && <Notice message={archive.state} />}
         <Button type="submit" variant="secondary" fullWidth disabled={archive.pending}>
           {session.archived ? "Restaurar sessão" : "Arquivar sessão"}
         </Button>

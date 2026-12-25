@@ -5,11 +5,12 @@ import { setPrivacy } from "@/app/privacidade/actions";
 import { Notice } from "@/components/ui/notice";
 import { Switch } from "@/components/ui/switch";
 import { guard } from "@/lib/forms/guard";
+import type { NoticeMessage } from "@/lib/forms/notice";
 import { PRIVACY_ITEMS, PRIVACY_NO_ANSWER, type PrivacyColumn, type PrivacySettings } from "@/lib/privacy/settings";
 
 export function PrivacyForm({ settings }: { settings: PrivacySettings }) {
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<NoticeMessage | null>(null);
   // mostra a escolha na hora; se o servidor recusar, volta sozinho para o que está gravado
   const [shown, show] = useOptimistic(settings, (current, change: { column: PrivacyColumn; hidden: boolean }) => ({
     ...current,
@@ -26,7 +27,7 @@ export function PrivacyForm({ settings }: { settings: PrivacySettings }) {
 
   return (
     <div className="space-y-4">
-      {error && <Notice>{error}</Notice>}
+      {error && <Notice message={error} />}
       <ul>
         {PRIVACY_ITEMS.map((item) => (
           <li key={item.column} className="space-y-1 border-b border-line py-3">

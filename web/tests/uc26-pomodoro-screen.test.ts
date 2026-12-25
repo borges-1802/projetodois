@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { focusTargetMs, formatRemaining, pomodoroPhase } from "@/lib/timer/pomodoro";
-import { INVALID_POMODORO, pomodoroSchema, startSchema } from "@/lib/timer/schema";
+import { pomodoroSchema, startSchema } from "@/lib/timer/schema";
 import { elapsedMs } from "@/lib/timer/time";
 
 const MIN = 60_000;
@@ -30,7 +30,7 @@ describe("UC26: contagem do pomodoro na tela", () => {
   it("valida os tempos e a escolha do modo", () => {
     expect(pomodoroSchema.parse({ focus: "50", rest: "10" })).toEqual({ focus: 50, rest: 10 });
     for (const input of [{ focus: "", rest: "5" }, { focus: "121", rest: "5" }, { focus: "25", rest: "61" }, { focus: "2.5", rest: "5" }]) {
-      expect(pomodoroSchema.safeParse(input).success, INVALID_POMODORO).toBe(false);
+      expect(pomodoroSchema.safeParse(input).success, JSON.stringify(input)).toBe(false);
     }
     const id = "3f1c2b8a-9d4e-4f6a-8b2c-1a2b3c4d5e6f";
     expect(startSchema.parse({ subject_id: id, pomodoro: null }).pomodoro).toBeNull();

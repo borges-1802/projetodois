@@ -1,0 +1,98 @@
+.symbol {
+  --size: 8.6rem;
+  --gap: calc(var(--size) * 0.484);
+  position: relative;
+  flex-shrink: 0;
+  width: calc(var(--size) + var(--gap));
+  height: var(--size);
+  animation: group-wave 3.5s ease-in-out -1.75s infinite alternate;
+}
+
+.one,
+.two,
+.both {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  transition: translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.one {
+  background: var(--user-one);
+  clip-path: circle(50%);
+  animation: one-wave 3.5s ease-in-out infinite alternate;
+}
+
+.two {
+  left: var(--gap);
+  background: color-mix(in srgb, var(--user-two) 85%, var(--surface-page));
+  animation: two-wave 3.5s ease-in-out infinite alternate;
+}
+
+.both {
+  left: var(--gap);
+  background: var(--primary);
+  animation: both-wave 3.5s ease-in-out infinite alternate;
+}
+
+.joining,
+.joining * {
+  animation-play-state: paused;
+}
+
+.joining .one {
+  translate: 13.7% 0;
+}
+
+.joining .two {
+  translate: -13.7% 0;
+}
+
+.joining .both {
+  translate: -27.4% 0;
+}
+
+@media (min-width: 48rem) {
+  .symbol {
+    --size: 12.6rem;
+  }
+}
+
+@keyframes group-wave {
+  from {
+    transform: translateY(-4%);
+  }
+  to {
+    transform: translateY(4%);
+  }
+}
+
+@keyframes one-wave {
+  from {
+    transform: translateY(-5%);
+  }
+  to {
+    transform: translateY(5%);
+  }
+}
+
+@keyframes two-wave {
+  from {
+    transform: translateY(5%);
+  }
+  to {
+    transform: translateY(-5%);
+  }
+}
+
+@keyframes both-wave {
+  from {
+    transform: translateY(10%);
+  }
+  to {
+    transform: translateY(-10%);
+  }
+}

@@ -1,11 +1,13 @@
 "use server";
 
 import { refresh } from "next/cache";
+import type { NoticeMessage } from "@/lib/forms/notice";
 import { requireSession } from "@/lib/subjects/load";
 import {
   blockEndSchema,
   INVALID_END,
   INVALID_POMODORO,
+  NO_SUBJECT,
   pomodoroSchema,
   resultMessage,
   startSchema,
@@ -15,18 +17,17 @@ import {
 import { focusTargetMs } from "@/lib/timer/pomodoro";
 import { elapsedMs, fromLocalInput } from "@/lib/timer/time";
 
-export type TimerState = { message: string } | null;
+export type TimerState = NoticeMessage | null;
 
 // Recarrega a tela sempre, também quando nada mudou: é o que sincroniza uma aba desatualizada.
 function finish(data: unknown, failed: boolean): TimerState {
   refresh();
-  const message = failed ? TIMER_ERROR : resultMessage(data);
-  return message ? { message } : null;
+  return failed ? TIMER_ERROR : resultMessage(data);
 }
 
 export async function startSession(_previous: TimerState, formData: FormData): Promise<TimerState> {
   const parsed = startSchema.safeParse({ subject_id: formData.get("subject_id"), pomodoro: formData.get("pomodoro") });
-  if (!parsed.success) return { message: "Escolha uma matéria." };
+  if (!parsed.success) return NO_SUBJECT;
 
   const { supabase } = await requireSession();
   const { data, error } = await supabase.rpc("start_study_session", {
@@ -43,7 +44,7 @@ export async function changeSession(_previous: TimerState, formData: FormData): 
     end_local: formData.get("end_local"),
     confirmed: formData.get("confirmed"),
   });
-  if (!parsed.success) return { message: TIMER_ERROR };
+  if (!parsed.success) return TIMER_ERROR;
 
   const { supabase, userId } = await requireSession();
   const { operation, session_id, end_local, confirmed } = parsed.data;
@@ -57,7 +58,7 @@ export async function changeSession(_previous: TimerState, formData: FormData): 
     // A hora digitada vale no fuso do perfil da pessoa.
     const profile = await supabase.from("profiles").select("timezone").eq("user_id", userId).maybeSingle();
     const instant = fromLocalInput(end_local, profile.data?.timezone ?? "America/Sao_Paulo");
-    if (!instant) return { message: INVALID_END };
+    if (!instant) return INVALID_END;
     end = instant.toISOString();
   }
   const { data, error } = await supabase.rpc("stop_study_session", {
@@ -96,7 +97,7 @@ export async function endFocusBlock(sessionId: string): Promise<void> {
 
 export async function savePomodoro(_previous: TimerState, formData: FormData): Promise<TimerState> {
   const parsed = pomodoroSchema.safeParse({ focus: formData.get("focus"), rest: formData.get("rest") });
-  if (!parsed.success) return { message: INVALID_POMODORO };
+  if (!parsed.success) return INVALID_POMODORO;
 
   const { supabase, userId } = await requireSession();
   const { error } = await supabase
@@ -104,5 +105,5 @@ export async function savePomodoro(_previous: TimerState, formData: FormData): P
     .update({ pomodoro_focus_min: parsed.data.focus, pomodoro_break_min: parsed.data.rest })
     .eq("user_id", userId);
   refresh();
-  return error ? { message: TIMER_ERROR } : null;
+  return error ? TIMER_ERROR : null;
 }

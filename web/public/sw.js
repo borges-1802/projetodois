@@ -1,4 +1,4 @@
-const CACHE = "static-v1";
+const CACHE = "static-v2";
 const STATIC_PATHS = ["/_next/static/", "/icons/"];
 
 self.addEventListener("install", () => self.skipWaiting());

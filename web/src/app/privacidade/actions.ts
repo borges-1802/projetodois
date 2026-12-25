@@ -1,12 +1,13 @@
 "use server";
 
 import { refresh } from "next/cache";
+import type { NoticeMessage } from "@/lib/forms/notice";
 import { PRIVACY_ERROR, privacyChangeSchema } from "@/lib/privacy/settings";
 import { requireSession } from "@/lib/subjects/load";
 
 // UC07 (#25): cada pessoa altera só a própria linha, com a sessão dela (RLS e grant por coluna).
 
-export async function setPrivacy(column: string, hidden: boolean): Promise<string | null> {
+export async function setPrivacy(column: string, hidden: boolean): Promise<NoticeMessage | null> {
   const parsed = privacyChangeSchema.safeParse({ column, hidden });
   if (!parsed.success) return PRIVACY_ERROR;
 
