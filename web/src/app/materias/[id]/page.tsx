@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { archiveSubject } from "@/app/materias/actions";
+import { ArchiveForm } from "@/components/subjects/archive-form";
 import { SubjectForm } from "@/components/subjects/forms";
-import { Button } from "@/components/ui/button";
 import { subjectColor } from "@/lib/subjects/colors";
 import { minutesToHoursField } from "@/lib/subjects/format";
 import { loadMine } from "@/lib/subjects/load";
@@ -58,14 +57,7 @@ async function Editor({ params }: { params: Params }) {
           teacher: subject.teacher ?? "",
         }}
       />
-      <form action={archiveSubject} className="space-y-2">
-        <input type="hidden" name="id" value={subject.id} />
-        <input type="hidden" name="archived" value={archived ? "0" : "1"} />
-        <Button type="submit" variant="secondary" fullWidth>
-          {archived ? "Desarquivar matéria" : "Arquivar matéria"}
-        </Button>
-        <p className="text-caption text-ink-muted">Nada é apagado: a matéria sai das listas, mas o histórico fica.</p>
-      </form>
+      <ArchiveForm kind="subject" id={subject.id} archived={archived} />
     </>
   );
 }

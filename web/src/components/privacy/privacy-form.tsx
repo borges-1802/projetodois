@@ -2,8 +2,10 @@
 
 import { useOptimistic, useState, useTransition } from "react";
 import { setPrivacy } from "@/app/privacidade/actions";
+import { Notice } from "@/components/ui/notice";
 import { Switch } from "@/components/ui/switch";
-import { PRIVACY_ITEMS, type PrivacyColumn, type PrivacySettings } from "@/lib/privacy/settings";
+import { guard } from "@/lib/forms/guard";
+import { PRIVACY_ITEMS, PRIVACY_NO_ANSWER, type PrivacyColumn, type PrivacySettings } from "@/lib/privacy/settings";
 
 export function PrivacyForm({ settings }: { settings: PrivacySettings }) {
   const [pending, startTransition] = useTransition();
@@ -18,17 +20,13 @@ export function PrivacyForm({ settings }: { settings: PrivacySettings }) {
     setError(null);
     startTransition(async () => {
       show({ column, hidden });
-      setError(await setPrivacy(column, hidden));
+      setError(await guard(() => setPrivacy(column, hidden), PRIVACY_NO_ANSWER));
     });
   }
 
   return (
     <div className="space-y-4">
-      {error && (
-        <p role="alert" className="rounded-md bg-danger-tint px-4 py-3 text-body text-danger-text">
-          {error}
-        </p>
-      )}
+      {error && <Notice>{error}</Notice>}
       <ul>
         {PRIVACY_ITEMS.map((item) => (
           <li key={item.column} className="space-y-1 border-b border-line py-3">

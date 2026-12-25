@@ -1,11 +1,14 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { changeSession, savePomodoro, startSession, type TimerState } from "@/app/hoje/actions";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { Notice } from "@/components/ui/notice";
 import { cn } from "@/lib/cn";
+import { NO_ANSWER } from "@/lib/forms/guard";
+import { useFormAction } from "@/lib/forms/use-form-action";
 import { subjectColor } from "@/lib/subjects/colors";
 import { formatMinutes } from "@/lib/subjects/format";
 import { prepareSound } from "@/lib/timer/alert";
@@ -109,25 +112,35 @@ function useResyncOnReturn() {
   }, [router]);
 }
 
-function Message({ text }: { text: string | undefined }) {
-  if (!text) return null;
-  return (
-    <p role="alert" className="rounded-md bg-warning-tint px-4 py-3 text-body text-warning-text">
-      {text}
-    </p>
-  );
+const TIMER_FAILURE: NonNullable<TimerState> = { message: NO_ANSWER };
+
+type TimerForm = ReturnType<typeof useFormAction<NonNullable<TimerState>>>;
+
+function Message({ timer }: { timer: TimerForm }) {
+  if (!timer.state) return null;
+  return <Notice tone={timer.failed ? "danger" : "warning"}>{timer.state.message}</Notice>;
+}
+
+// O som do pomodoro só pode ser liberado dentro do toque da pessoa.
+function withSound(form: TimerForm["form"]): TimerForm["form"] {
+  return {
+    ...form,
+    onSubmit: (event) => {
+      prepareSound();
+      form.onSubmit(event);
+    },
+  };
 }
 
 // Ficha do design system: cantos quase retos, borda e faixa na cor da matéria.
 function Stopwatch({
   session,
-  action,
-  pending,
+  timer,
 }: {
   session: OpenSession;
-  action: (formData: FormData) => void;
-  pending: boolean;
+  timer: TimerForm;
 }) {
+  const { pending, form } = timer;
   const elapsed = useElapsed(session);
   const { paused } = session;
   // A idade da sessão anda junto com o contador (parado, fica o valor da última leitura do servidor).
@@ -159,7 +172,7 @@ function Stopwatch({
             {formatClock(elapsed)}
           </p>
           <PomodoroStatus session={session} elapsed={elapsed} />
-          <form action={action} onSubmit={prepareSound} className="flex gap-3">
+          <form {...withSound(form)} className="flex gap-3">
             <input type="hidden" name="session_id" value={session.id} />
             <Button type="submit" size="lg" name="operation" value={session.paused ? "resume" : "pause"} disabled={pending}>
               {session.paused ? "Retomar" : "Pausar"}
@@ -169,6 +182,7 @@ function Stopwatch({
               {!alerts.needsConfirmation ? "Encerrar" : paused ? "Encerrar na pausa" : "Encerrar agora"}
             </Button>
           </form>
+          <Message timer={timer} />
           {alerts.needsConfirmation && (
             <p className="text-caption text-ink-muted">
               Esta sessão começou há mais de 12 h. Ao encerrar, você confirma o horário {paused ? "da pausa" : "atual"}.
@@ -177,7 +191,7 @@ function Stopwatch({
           {!paused && (
             <details key={String(alerts.longRunning)} open={alerts.longRunning}>
               <summary className="flex min-h-11 cursor-pointer items-center text-label text-primary-text">Parei antes</summary>
-              <form action={action} className="space-y-3 pt-2">
+              <form {...form} className="space-y-3 pt-2">
                 <input type="hidden" name="session_id" value={session.id} />
                 <input type="hidden" name="operation" value="stop" />
                 <Field
@@ -203,18 +217,17 @@ function Stopwatch({
 function StartForm({
   groups,
   minutes,
-  action,
-  pending,
+  timer,
 }: {
   groups: SubjectGroup[];
   minutes: PomodoroMinutes;
-  action: (formData: FormData) => void;
-  pending: boolean;
+  timer: TimerForm;
 }) {
+  const { pending, form } = timer;
   const first = groups[0]?.subjects[0]?.id;
 
   return (
-    <form action={action} onSubmit={prepareSound} className="space-y-5">
+    <form {...withSound(form)} className="space-y-5">
       {groups.map((group) => (
         <fieldset key={group.id} className="space-y-1">
           <legend className="pb-2 text-label text-ink-muted">{group.name}</legend>
@@ -246,17 +259,17 @@ function StartForm({
 
 // Fora do formulário de iniciar: formulários não podem ser aninhados.
 function PomodoroSettings({ minutes }: { minutes: PomodoroMinutes }) {
-  const [state, action, pending] = useActionState(savePomodoro, null);
+  const settings = useFormAction(savePomodoro, TIMER_FAILURE);
   return (
     <details>
       <summary className="flex min-h-11 cursor-pointer items-center text-label text-primary-text">
         Ajustar os tempos do pomodoro
       </summary>
-      <form key={`${minutes.focus}-${minutes.rest}`} action={action} className="space-y-3 pt-2">
+      <form key={`${minutes.focus}-${minutes.rest}`} {...settings.form} className="space-y-3 pt-2">
         <Field label="Foco (minutos)" name="focus" type="number" inputMode="numeric" min={1} max={120} defaultValue={minutes.focus} required />
         <Field label="Pausa (minutos)" name="rest" type="number" inputMode="numeric" min={1} max={60} defaultValue={minutes.rest} required />
-        <Message text={state?.message} />
-        <Button type="submit" variant="secondary" disabled={pending}>
+        <Message timer={settings} />
+        <Button type="submit" variant="secondary" disabled={settings.pending}>
           Salvar tempos
         </Button>
       </form>
@@ -274,21 +287,21 @@ export function TimerPanel({
   minutes: PomodoroMinutes;
 }) {
   // Um estado só para as duas ações: a mensagem é sempre a da última, e sobrevive à troca de formulário.
-  const [state, dispatch, pending] = useActionState(
-    (previous: TimerState, formData: FormData) =>
+  const timer = useFormAction<NonNullable<TimerState>>(
+    (previous, formData) =>
       formData.has("operation") ? changeSession(previous, formData) : startSession(previous, formData),
-    null,
+    TIMER_FAILURE,
   );
   useResyncOnReturn();
 
   return (
     <div className="space-y-5">
-      <Message text={state?.message} />
       {session ? (
-        <Stopwatch session={session} action={dispatch} pending={pending} />
+        <Stopwatch session={session} timer={timer} />
       ) : (
         <>
-          <StartForm groups={groups} minutes={minutes} action={dispatch} pending={pending} />
+          <Message timer={timer} />
+          <StartForm groups={groups} minutes={minutes} timer={timer} />
           <PomodoroSettings minutes={minutes} />
         </>
       )}

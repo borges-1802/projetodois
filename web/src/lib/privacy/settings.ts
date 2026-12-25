@@ -13,7 +13,7 @@ export const PRIVACY_ITEMS = [
     column: "hide_status",
     label: "Ocultar status",
     effect: "Com isto ligado, o outro vê seu status como indisponível, sem saber o motivo.",
-    ready: false,
+    ready: true,
   },
   {
     column: "hide_performance",
@@ -46,3 +46,5 @@ export const privacyChangeSchema = z.object({
 });
 
 export const PRIVACY_ERROR = "Não foi possível salvar. A escolha anterior continua valendo.";
+
+export const PRIVACY_NO_ANSWER = "Sem resposta do servidor. Recarregue para ver o que está valendo.";
