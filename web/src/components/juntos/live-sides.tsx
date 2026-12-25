@@ -9,6 +9,7 @@ import { buildSide, type StatusRow } from "@/lib/juntos/status";
 import { createClient } from "@/lib/supabase/client";
 
 const TICK_MS = 10_000;
+const REFRESH_MS = 60_000;
 
 export function LiveSides({ meId, people, rows }: { meId: string; people: Person[]; rows: StatusRow[] }) {
   const router = useRouter();
@@ -42,6 +43,14 @@ export function LiveSides({ meId, people, rows }: { meId: string; people: Person
       void supabase.removeChannel(channel);
     };
   }, [router]);
+
+  // O fim de um bloco do pomodoro não gera sinal: enquanto alguém aparece estudando, consulta de novo a cada minuto.
+  const studying = rows.some((row) => row.state === "studying");
+  useEffect(() => {
+    if (!studying) return;
+    const timer = setInterval(() => document.visibilityState === "visible" && router.refresh(), REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [studying, router]);
 
   const elapsed = clock.rows === rows ? clock.elapsed : 0;
   // o botão de toque só entra no cartão da outra pessoa, qualquer que seja o status dela

@@ -2,13 +2,15 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { changeSession, startSession, type TimerState } from "@/app/hoje/actions";
+import { changeSession, savePomodoro, startSession, type TimerState } from "@/app/hoje/actions";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { subjectColor } from "@/lib/subjects/colors";
 import { formatMinutes } from "@/lib/subjects/format";
-import type { OpenSession, SubjectGroup } from "@/lib/timer/load";
+import { prepareSound } from "@/lib/timer/alert";
+import type { OpenSession, PomodoroMinutes, SubjectGroup } from "@/lib/timer/load";
+import { formatRemaining, pomodoroPhase } from "@/lib/timer/pomodoro";
 import { formatClock, sessionAlerts } from "@/lib/timer/time";
 
 const anchors = new Map<string, number>();
@@ -47,7 +49,48 @@ function useElapsed(session: OpenSession): number {
   }, [serverNow, paused, router]);
 
   const extra = !paused && tick.serverNow === serverNow ? tick.extra : 0;
-  return session.elapsedMs + extra;
+  const total = session.elapsedMs + extra;
+  return !paused && session.pomodoro ? Math.min(total, session.pomodoro.targetMs) : total;
+}
+
+// Quanto passou desde a resposta do servidor, para a contagem regressiva da pausa (o cronômetro fica parado).
+function useSince(serverNow: string, active: boolean): number {
+  const [tick, setTick] = useState({ serverNow: "", since: 0 });
+  useEffect(() => {
+    if (!active) return;
+    const anchor = anchorOf(serverNow);
+    const update = () => setTick({ serverNow, since: performance.now() - anchor });
+    const timer = window.setInterval(update, 250);
+    return () => window.clearInterval(timer);
+  }, [serverNow, active]);
+  return tick.serverNow === serverNow ? tick.since : 0;
+}
+
+// Só mostra a contagem. O aviso e a pausa automática ficam em PomodoroWatcher, no layout, para valer em qualquer tela.
+function PomodoroStatus({ session, elapsed }: { session: OpenSession; elapsed: number }) {
+  const { paused, pomodoro, serverNow } = session;
+  const since = useSince(serverNow, paused && pomodoro !== null);
+  const current = pomodoro
+    ? pomodoroPhase({ ...pomodoro, paused, elapsedMs: elapsed, pausedForMs: session.pausedForMs + since })
+    : null;
+
+  if (!current) return null;
+  const over = current.remainingMs === 0;
+  return (
+    <>
+      <p className="rounded-md bg-surface-inset px-4 py-3 text-body">
+        {current.phase === "focus"
+          ? `Pomodoro: faltam ${formatRemaining(current.remainingMs)} de foco.`
+          : over
+            ? "A pausa terminou. Retome quando quiser."
+            : `Pausa: faltam ${formatRemaining(current.remainingMs)}. Ela não conta nas horas.`}
+      </p>
+      {/* para o leitor de tela, só a troca de fase: a contagem mudaria a cada segundo */}
+      <p role="status" className="sr-only">
+        {current.phase === "break" ? (over ? "A pausa terminou." : "Hora da pausa.") : ""}
+      </p>
+    </>
+  );
 }
 
 // Outra aba ou outro aparelho pode ter mexido na sessão: ao voltar para esta, busca o estado atual.
@@ -115,7 +158,8 @@ function Stopwatch({
           <p role="timer" className={cn("text-timer-xl", session.paused && "text-ink-muted")}>
             {formatClock(elapsed)}
           </p>
-          <form action={action} className="flex gap-3">
+          <PomodoroStatus session={session} elapsed={elapsed} />
+          <form action={action} onSubmit={prepareSound} className="flex gap-3">
             <input type="hidden" name="session_id" value={session.id} />
             <Button type="submit" size="lg" name="operation" value={session.paused ? "resume" : "pause"} disabled={pending}>
               {session.paused ? "Retomar" : "Pausar"}
@@ -158,17 +202,19 @@ function Stopwatch({
 
 function StartForm({
   groups,
+  minutes,
   action,
   pending,
 }: {
   groups: SubjectGroup[];
+  minutes: PomodoroMinutes;
   action: (formData: FormData) => void;
   pending: boolean;
 }) {
   const first = groups[0]?.subjects[0]?.id;
 
   return (
-    <form action={action} className="space-y-5">
+    <form action={action} onSubmit={prepareSound} className="space-y-5">
       {groups.map((group) => (
         <fieldset key={group.id} className="space-y-1">
           <legend className="pb-2 text-label text-ink-muted">{group.name}</legend>
@@ -187,6 +233,10 @@ function StartForm({
           ))}
         </fieldset>
       ))}
+      <label className="flex min-h-12 cursor-pointer items-center gap-3 text-body">
+        <input type="checkbox" className="size-5 accent-primary" name="pomodoro" value="1" />
+        <span>{`Pomodoro: ${minutes.focus} min de foco e ${minutes.rest} de pausa`}</span>
+      </label>
       <Button type="submit" size="lg" fullWidth disabled={pending}>
         {pending ? "Iniciando" : "Iniciar"}
       </Button>
@@ -194,7 +244,35 @@ function StartForm({
   );
 }
 
-export function TimerPanel({ session, groups }: { session: OpenSession | null; groups: SubjectGroup[] }) {
+// Fora do formulário de iniciar: formulários não podem ser aninhados.
+function PomodoroSettings({ minutes }: { minutes: PomodoroMinutes }) {
+  const [state, action, pending] = useActionState(savePomodoro, null);
+  return (
+    <details>
+      <summary className="flex min-h-11 cursor-pointer items-center text-label text-primary-text">
+        Ajustar os tempos do pomodoro
+      </summary>
+      <form key={`${minutes.focus}-${minutes.rest}`} action={action} className="space-y-3 pt-2">
+        <Field label="Foco (minutos)" name="focus" type="number" inputMode="numeric" min={1} max={120} defaultValue={minutes.focus} required />
+        <Field label="Pausa (minutos)" name="rest" type="number" inputMode="numeric" min={1} max={60} defaultValue={minutes.rest} required />
+        <Message text={state?.message} />
+        <Button type="submit" variant="secondary" disabled={pending}>
+          Salvar tempos
+        </Button>
+      </form>
+    </details>
+  );
+}
+
+export function TimerPanel({
+  session,
+  groups,
+  minutes,
+}: {
+  session: OpenSession | null;
+  groups: SubjectGroup[];
+  minutes: PomodoroMinutes;
+}) {
   // Um estado só para as duas ações: a mensagem é sempre a da última, e sobrevive à troca de formulário.
   const [state, dispatch, pending] = useActionState(
     (previous: TimerState, formData: FormData) =>
@@ -209,7 +287,10 @@ export function TimerPanel({ session, groups }: { session: OpenSession | null; g
       {session ? (
         <Stopwatch session={session} action={dispatch} pending={pending} />
       ) : (
-        <StartForm groups={groups} action={dispatch} pending={pending} />
+        <>
+          <StartForm groups={groups} minutes={minutes} action={dispatch} pending={pending} />
+          <PomodoroSettings minutes={minutes} />
+        </>
       )}
     </div>
   );
