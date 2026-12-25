@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -11,7 +12,8 @@ export type SideState =
   | { status: "unavailable" }
   | { status: "studying" | "paused" | "offline"; subject?: string; time?: string };
 
-export type ActiveSide = { person: Identity; name: string; isMe?: boolean; action?: string } & SideState;
+// action em texto é o botão de demonstração da página /design; na tela real vem o componente pronto.
+export type ActiveSide = { person: Identity; name: string; isMe?: boolean; action?: ReactNode } & SideState;
 export type PendingSide = { person: Identity; pending: true };
 export type TogetherSide = ActiveSide | PendingSide;
 
@@ -45,7 +47,7 @@ function Side({ side }: { side: TogetherSide }) {
         <div className="flex items-center gap-2">
           <Avatar name={side.name} person={side.person} size="sm" />
           <div className="min-w-0">
-            <p className={cn("line-clamp-2 break-words text-label", tone.name)}>{side.name}</p>
+            <p className={cn("line-clamp-2 wrap-break-word text-label", tone.name)}>{side.name}</p>
             {side.isMe ? <p className="text-caption text-ink-muted">você</p> : null}
           </div>
         </div>
@@ -58,14 +60,13 @@ function Side({ side }: { side: TogetherSide }) {
           <p className="text-body text-ink-muted">Status indisponível no momento.</p>
         ) : (
           <>
-            {live.time ? <p className="text-timer-xl text-[length:min(3.5rem,34cqw)] whitespace-nowrap">{live.time}</p> : null}
+            {live.time ? <p className="text-timer-xl text-[min(3.5rem,34cqw)] whitespace-nowrap">{live.time}</p> : null}
             {live.subject ? <p className="mt-2 text-caption text-ink-muted">{live.subject}</p> : null}
           </>
         )}
       </div>
 
-      {/* O botão ainda não faz nada: a ação de toque entra com a #57. Na tela real ele só aparece quando houver ação. */}
-      {side.action ? <Button variant="secondary">{side.action}</Button> : <span className="min-h-11" />}
+      {typeof side.action === "string" ? <Button variant="secondary">{side.action}</Button> : (side.action ?? <span className="min-h-11" />)}
     </div>
   );
 }

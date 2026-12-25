@@ -27,8 +27,10 @@ export async function sendPush(target: PushTarget, message: PushMessage): Promis
   } catch (error) {
     const status = error instanceof WebPushError ? error.statusCode : undefined;
     if (status === 404 || status === 410) return "gone";
-    // só o código: o endereço do aparelho não vai para o log
-    console.error(`push não enviado (status ${status ?? "sem resposta"})`);
+    // o endereço do aparelho não vai para o log: só o código, ou o motivo quando nem houve resposta (chave ou
+    // VAPID_SUBJECT inválidos, rede)
+    const reason = status ? `status ${status}` : error instanceof Error ? error.message : "sem resposta";
+    console.error(`push não enviado (${reason})`);
     return "failed";
   }
 }
