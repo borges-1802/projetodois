@@ -24,7 +24,7 @@ export function LiveSides({ meId, people, rows }: { meId: string; people: Person
     const supabase = createClient();
     let closed = false;
     const channel = supabase
-      .channel("status-signals")
+      .channel("status-signals", { config: { private: true } })
       // o sinal não traz o status: só manda consultar o servidor de novo
       .on("postgres_changes", { event: "*", schema: "public", table: "status_signals" }, () => router.refresh());
     void supabase.realtime.setAuth().then(() => {
