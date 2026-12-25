@@ -58,12 +58,13 @@ async function Greeting() {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/login");
 
-  const { data: profile } = await supabase
+  const { data: profile, error } = await supabase
     .from("profiles")
     .select("display_name")
     .eq("user_id", auth.user.id)
     .maybeSingle();
 
+  if (error) throw new Error("Não foi possível carregar o perfil.");
   if (!profile) redirect("/login?error=not_allowed");
 
   return (
