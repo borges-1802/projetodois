@@ -1,0 +1,50 @@
+import { redirect } from "next/navigation";
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import ErrorPage from "@/app/error";
+import { Notice } from "@/components/ui/notice";
+import { guard } from "@/lib/forms/guard";
+import { PRIVACY_ITEMS } from "@/lib/privacy/settings";
+
+vi.mock("server-only", () => ({}));
+
+// Falhas nas telas atuais: a ação que não chega ao servidor vira aviso, e não uma tela caída.
+
+describe("guard: chamada ao servidor feita pelo cliente", () => {
+  it("devolve o resultado quando dá certo", async () => {
+    expect(await guard(async () => "ok", "falhou")).toBe("ok");
+  });
+
+  it("sem rede, devolve a falha combinada em vez de lançar", async () => {
+    const offline = async (): Promise<string> => {
+      throw new TypeError("Failed to fetch");
+    };
+    expect(await guard(offline, "falhou")).toBe("falhou");
+  });
+
+  it("deixa passar o redirecionamento do Next", async () => {
+    await expect(guard(async () => redirect("/materias"), "falhou")).rejects.toMatchObject({
+      digest: expect.stringContaining("NEXT_REDIRECT"),
+    });
+  });
+});
+
+describe("avisos e tela de erro", () => {
+  it("o aviso é anunciado e escapa marcação", () => {
+    const out = renderToStaticMarkup(h(Notice, null, "<img src=x>"));
+    expect(out).toContain('role="alert"');
+    expect(out).not.toContain("<img");
+  });
+
+  it("a tela de erro oferece tentar de novo e não mostra o erro original", () => {
+    const out = renderToStaticMarkup(h(ErrorPage, { error: new Error("segredo do banco"), retry: () => {} }));
+    expect(out).toContain("Tentar de novo");
+    expect(out).toContain('href="/"');
+    expect(out).not.toContain("segredo do banco");
+  });
+
+  it("horas e status já valem no app; o resto ainda não", () => {
+    expect(PRIVACY_ITEMS.filter((item) => item.ready).map((item) => item.column)).toEqual(["hide_hours", "hide_status"]);
+  });
+});
