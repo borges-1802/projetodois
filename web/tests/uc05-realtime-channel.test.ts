@@ -51,4 +51,11 @@ describe.skipIf(!databaseUrl)("UC05: quem pode entrar no canal (#46)", () => {
       await db.query("update private.allowed_emails set blocked_at = now() where email = $1", [ana.email]);
       expect(await canJoin(db, ana.id, "status-signals")).toBe(false);
     }));
+
+  it("quem saiu do grupo não entra, mesmo com o e-mail ainda liberado", () =>
+    withRollback(async (db) => {
+      const ana = await createAllowedUser(db, "ana");
+      await db.query("update public.group_members set left_at = now() where user_id = $1", [ana.id]);
+      expect(await canJoin(db, ana.id, "status-signals")).toBe(false);
+    }));
 });
