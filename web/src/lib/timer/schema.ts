@@ -1,6 +1,16 @@
 import { z } from "zod";
 
-export const startSchema = z.object({ subject_id: z.uuid() });
+export const startSchema = z.object({ subject_id: z.uuid(), pomodoro: z.enum(["1"]).nullable().default(null) });
+
+export const blockEndSchema = z.uuid();
+
+// Os mesmos limites do banco (profiles_pomodoro_*_check).
+export const pomodoroSchema = z.object({
+  focus: z.coerce.number().int().min(1).max(120),
+  rest: z.coerce.number().int().min(1).max(60),
+});
+
+export const INVALID_POMODORO = "Use de 1 a 120 minutos de foco e de 1 a 60 de pausa.";
 
 export const transitionSchema = z.object({
   session_id: z.uuid(),

@@ -39,7 +39,7 @@ async function History({ searchParams }: { searchParams: SearchParams }) {
 }
 
 async function Timer() {
-  const { session, groups } = await loadToday();
+  const { session, groups, minutes } = await loadToday();
 
   if (!session && groups.length === 0) {
     return (
@@ -50,5 +50,5 @@ async function Timer() {
     );
   }
 
-  return <TimerPanel session={session} groups={groups} />;
+  return <TimerPanel session={session} groups={groups} minutes={minutes} />;
 }
