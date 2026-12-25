@@ -2,7 +2,7 @@ export type Identity = "user-one" | "user-two";
 
 export type ProfileRow = { user_id: string; display_name: string; created_at: string };
 
-export type Person = { userId: string; name: string; identity: Identity };
+export type Person = { userId: string; name: string; identity: Identity; photo?: string };
 
 // Cada pessoa tem uma cor fixa. Enquanto a identidade não é uma escolha guardada no perfil, ela vem da ordem de
 // criação do perfil (o mais antigo é user-one), igual para as duas pessoas. Só duas vagas, como em D13:

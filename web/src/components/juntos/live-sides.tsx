@@ -57,9 +57,9 @@ export function LiveSides({ meId, people, rows }: { meId: string; people: Person
   const side = (identity: Identity): TogetherSide => {
     const built = buildSide(identity, meId, people, rows, elapsed);
     const person = people.find((p) => p.identity === identity);
-    return person && person.userId !== meId && !("pending" in built)
-      ? { ...built, action: <NudgeButton to={person.userId} /> }
-      : built;
+    if (!person || "pending" in built) return built;
+    const withPhoto = { ...built, photo: person.photo };
+    return person.userId === meId ? withPhoto : { ...withPhoto, action: <NudgeButton to={person.userId} /> };
   };
 
   return <TwoSides left={side("user-one")} right={side("user-two")} />;
