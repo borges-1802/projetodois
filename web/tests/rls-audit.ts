@@ -105,7 +105,9 @@ export async function auditRls(db: Db): Promise<AuditResult> {
   }
 
   // ---- políticas ------------------------------------------------------------------------------
+  // As nossas de public e as de realtime.messages, que decidem quem entra num canal privado.
   const policies = await db.query<{
+    schema: string;
     table: string;
     name: string;
     cmd: string;
@@ -113,11 +115,14 @@ export async function auditRls(db: Db): Promise<AuditResult> {
     qual: string | null;
     check: string | null;
   }>(
-    `select tablename as "table", policyname as name, cmd, roles::text[] as roles, qual, with_check as "check"
-       from pg_policies where schemaname = 'public' order by tablename, policyname`,
+    `select schemaname as "schema", tablename as "table", policyname as name, cmd, roles::text[] as roles,
+            qual, with_check as "check"
+       from pg_policies
+      where schemaname = 'public' or (schemaname = 'realtime' and tablename = 'messages')
+      order by schemaname, tablename, policyname`,
   );
   for (const p of policies.rows) {
-    const label = `public.${p.table} / política "${p.name}"`;
+    const label = `${p.schema}.${p.table} / política "${p.name}"`;
     if (p.roles.some((role) => role === "public" || role === "anon")) {
       add(`${label}: vale para ${p.roles.join(", ")}; use "to authenticated"`);
     }
