@@ -1,12 +1,11 @@
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { TwoSides, type TogetherSide } from "@/components/juntos/two-sides";
+import { TogetherBook, TogetherCircles, type TogetherSide } from "@/components/juntos/together";
 import { assignIdentities, type ProfileRow } from "@/lib/juntos/identity";
 
-// Tela do Juntos (layout "Dois lados"). Sem banco: identidade e renderização. A leitura dos perfis pelo grupo
+// Tela do Juntos (nos dois visuais: Círculos e Livro). Sem banco: identidade e renderização. A leitura dos perfis pelo grupo
 // (o outro vê o perfil, quem é de fora não) já é testada em uc01-profiles.test.ts.
-const html = (left: TogetherSide, right: TogetherSide) => renderToStaticMarkup(h(TwoSides, { left, right }));
 const SCRIPT = "<img src=x onerror=alert(1)>";
 
 const profile = (user_id: string, created_at: string, display_name = user_id): ProfileRow => ({
@@ -48,15 +47,18 @@ describe("juntos: identidade das pessoas", () => {
   });
 });
 
-describe("juntos: tela Dois lados", () => {
+describe.each([
+  ["Círculos", TogetherCircles],
+  ["Livro", TogetherBook],
+] as const)("juntos: visual %s", (_name, View) => {
+  const html = (left: TogetherSide, right: TogetherSide) => renderToStaticMarkup(h(View, { left, right }));
   const unavailable = (person: "user-one" | "user-two", name: string): TogetherSide => ({ person, name, status: "unavailable" });
 
   it("status indisponível mostra o mesmo texto e nenhum tempo nem matéria", () => {
     const out = html(unavailable("user-one", "Borges"), unavailable("user-two", "Emilly"));
-    expect(out).toContain("Indisponível");
     expect(out).toContain("Status indisponível no momento.");
     expect(out).not.toContain("Estudando");
-    expect(out).not.toContain("text-timer-xl");
+    expect(out).not.toContain("text-timer");
   });
 
   it("não explica o motivo: nada de 'oculto', 'escolheu' ou 'conexão' na tela", () => {
@@ -75,10 +77,8 @@ describe("juntos: tela Dois lados", () => {
     expect(out.match(/Status indisponível no momento\./g)).toHaveLength(1);
   });
 
-  it("posição fixa: user-one à esquerda e user-two à direita, com tint e inicial", () => {
+  it("posição fixa: user-one à esquerda e user-two à direita, com nome e inicial", () => {
     const out = html(unavailable("user-one", "Borges"), unavailable("user-two", "Emilly"));
-    expect(out.indexOf("bg-user-one-tint")).toBeGreaterThan(-1);
-    expect(out.indexOf("bg-user-one-tint")).toBeLessThan(out.indexOf("bg-user-two-tint"));
     expect(out.indexOf("Borges")).toBeLessThan(out.indexOf("Emilly"));
     expect(out).toContain(">B<");
     expect(out).toContain(">E<");
@@ -106,5 +106,19 @@ describe("juntos: tela Dois lados", () => {
     const withAction = html(unavailable("user-one", "Borges"), { ...unavailable("user-two", "Emilly"), action: "Dar um toque" });
     expect(without).not.toContain("<button");
     expect(withAction).toContain("Dar um toque");
+  });
+});
+
+describe("juntos: encontro dos círculos", () => {
+  const studying = (person: "user-one" | "user-two"): TogetherSide => ({ person, name: person, status: "studying" });
+  const circles = (left: TogetherSide, right: TogetherSide) => renderToStaticMarkup(h(TogetherCircles, { left, right }));
+
+  it("só acende com os dois estudando", () => {
+    expect(circles(studying("user-one"), studying("user-two"))).toContain("Vocês dois estão estudando agora.");
+    for (const status of ["paused", "offline", "unavailable"] as const) {
+      const out = circles(studying("user-one"), { person: "user-two", name: "Bia", status });
+      expect(out).not.toContain("Vocês dois");
+      expect(out).not.toContain("fill-primary");
+    }
   });
 });

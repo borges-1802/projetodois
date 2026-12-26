@@ -1,12 +1,15 @@
 // UC05: monta o lado de cada pessoa a partir do que together_status() devolveu.
 
-import type { TogetherSide } from "@/components/juntos/two-sides";
+import type { TogetherSide } from "@/components/juntos/together";
 import type { Identity, Person } from "./identity";
 
-// "1:05" = uma hora e cinco minutos. Curto de propósito: o cartão é metade da tela.
+// "12:07" = doze minutos e sete segundos; "1:05:09" a partir de uma hora.
 function formatCard(ms: number): string {
-  const minutes = Math.floor(ms / 60_000);
-  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+  const total = Math.floor(ms / 1000);
+  const two = (n: number) => String(n).padStart(2, "0");
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor(total / 60) % 60;
+  return hours > 0 ? `${hours}:${two(minutes)}:${two(total % 60)}` : `${two(minutes)}:${two(total % 60)}`;
 }
 
 export type StatusRow = { user_id: string; state: string; subject_name: string | null; active_ms: number | string | null };

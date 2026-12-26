@@ -4,7 +4,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { subjectColor, SUBJECT_COLORS } from "../src/lib/subjects/colors";
 import { formatDateBr, formatMinutes, minutesToHoursField, orderSemesters, todayIn } from "../src/lib/subjects/format";
 import { parseSemester, parseSubject } from "../src/lib/subjects/schema";
-import { SubjectRow } from "../src/components/subjects/subject-row";
+import { SubjectIndex, SubjectMargin } from "../src/components/subjects/subject-list";
+import type { SubjectRow } from "../src/lib/subjects/load";
+import { readView } from "../src/lib/views";
 
 const UUID = "3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b";
 
@@ -117,31 +119,30 @@ describe("UC03: formatação e ordem (#29)", () => {
   });
 });
 
-describe("UC03: linha da matéria", () => {
-  const render = (props: Partial<Parameters<typeof SubjectRow>[0]> = {}) =>
-    renderToStaticMarkup(
-      createElement(SubjectRow, { id: UUID, name: "Álgebra", color: "#7dd3fc", weeklyGoalMinutes: 360, teacher: "Prof. Souza", archived: false, ...props }),
-    );
+describe("UC03: lista de matérias nos dois visuais", () => {
+  const row = { id: UUID, semester_id: UUID, name: "Álgebra", color: "#7dd3fc", weekly_goal_minutes: 360, teacher: "Prof. Souza", archived_at: null };
 
-  it("mostra meta, professor e link, sem style inline", () => {
-    const html = render();
-    expect(html).toContain("Álgebra");
-    expect(html).toContain("Meta de 6 h na semana");
-    expect(html).toContain("Prof. Souza");
-    expect(html).toContain(`href="/materias/${UUID}"`);
-    expect(html).not.toContain("style=");
-  });
+  for (const [view, List] of [["margem", SubjectMargin], ["índice", SubjectIndex]] as const) {
+    const render = (over: Partial<SubjectRow> = {}) => renderToStaticMarkup(createElement(List, { subjects: [{ ...row, ...over }] }));
 
-  it("sem meta e arquivada ficam explícitas", () => {
-    const html = render({ weeklyGoalMinutes: null, teacher: null, archived: true });
-    expect(html).toContain("Sem meta");
-    expect(html).toContain("Arquivada");
-  });
+    it(`${view}: mostra meta, professor e link, sem style inline`, () => {
+      const html = render();
+      for (const text of ["Álgebra", "6 h", "na semana", "Prof. Souza", `href="/materias/${UUID}"`]) expect(html).toContain(text);
+      expect(html).not.toContain("style=");
+    });
 
-  it("barra de progresso só aparece com horas feitas e meta", () => {
-    expect(render()).not.toContain("h-0.5");
-    expect(render({ doneMinutes: 180 })).toContain("w-[50%]");
-    expect(render({ doneMinutes: 9999 })).toContain("w-full");
-    expect(render({ weeklyGoalMinutes: null, doneMinutes: 30 })).not.toContain("h-0.5");
+    it(`${view}: sem meta e arquivada ficam explícitas`, () => {
+      const html = render({ weekly_goal_minutes: null, teacher: null, archived_at: "2026-12-01T00:00:00Z" });
+      expect(html).toContain("sem meta");
+      expect(html).toContain("arquivada");
+      expect(html).not.toContain("na semana");
+    });
+  }
+});
+
+describe("visual escolhido (cookie do aparelho)", () => {
+  it("só aceita o valor conhecido; o resto cai no primeiro desenho", () => {
+    expect(readView("1")).toBe(1);
+    for (const value of [undefined, "", "0", "2", "<b>"]) expect(readView(value)).toBe(0);
   });
 });

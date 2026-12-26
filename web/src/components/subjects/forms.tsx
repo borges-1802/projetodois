@@ -3,7 +3,7 @@
 import { saveSemester, saveSubject, type FormState } from "@/app/materias/actions";
 import { ColorPicker } from "@/components/subjects/color-picker";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
+import { Field, SelectField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { NO_ANSWER_KEPT } from "@/lib/forms/guard";
 import { useFormAction } from "@/lib/forms/use-form-action";
@@ -25,7 +25,7 @@ export function SemesterForm({
   const errors = state?.fieldErrors ?? {};
 
   return (
-    <form {...form} className="space-y-5">
+    <form {...form} className="space-y-6">
       {initial && <input type="hidden" name="id" value={initial.id} />}
       {state?.message && <Notice message={state.message} />}
       <Field label="Nome" name="name" defaultValue={initial?.name} placeholder="2027.1" maxLength={60} required error={errors.name} />
@@ -59,35 +59,24 @@ export function SubjectForm({
   const selected = initial?.semester_id ?? semesters[0]?.id ?? "";
 
   return (
-    <form {...form} className="space-y-5">
+    <form {...form} className="space-y-6">
       {initial?.id && <input type="hidden" name="id" value={initial.id} />}
       {state?.message && <Notice message={state.message} />}
 
-      <div className="space-y-2">
-        <label htmlFor="semester_id" className="block text-label text-ink">
-          Semestre
-        </label>
-        <select
-          id="semester_id"
-          name="semester_id"
-          defaultValue={selected}
-          required
-          aria-invalid={errors.semester_id ? true : undefined}
-          className="min-h-12 w-full rounded-md border border-line-strong bg-surface px-4 py-3 text-ink"
-        >
-          {semesters.map((semester) => (
-            <option key={semester.id} value={semester.id}>
-              {semester.name}
-            </option>
-          ))}
-        </select>
-        {errors.semester_id && <p className="text-caption text-danger-text">{errors.semester_id}</p>}
-      </div>
+      <SelectField
+        label="Semestre"
+        name="semester_id"
+        defaultValue={selected}
+        required
+        options={semesters}
+        error={errors.semester_id}
+      />
 
       <Field label="Nome" name="name" defaultValue={initial?.name} placeholder="Álgebra linear" maxLength={80} required error={errors.name} />
       <ColorPicker name="color" defaultValue={initial?.color ?? DEFAULT_SUBJECT_COLOR} error={errors.color} />
       <Field
-        label="Meta semanal (horas)"
+        inline
+        label="Meta semanal, em horas"
         name="weekly_goal_hours"
         inputMode="decimal"
         defaultValue={initial?.weekly_goal_hours}

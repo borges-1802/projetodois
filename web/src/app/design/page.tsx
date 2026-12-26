@@ -2,15 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Chip } from "@/components/ui/chip";
 import { Field } from "@/components/ui/field";
-import { StatusPill, type Status } from "@/components/ui/status-pill";
-import { IndexCardPrototype, NotebookPrototype, TwoSidesPrototype } from "./prototypes";
 import { SwitchDemo } from "./switch-demo";
 
 export const metadata: Metadata = { title: "Design system", robots: { index: false } };
 
-const STATUSES: Status[] = ["studying", "paused", "offline", "unavailable"];
 const SUBJECTS = ["sky", "teal", "emerald", "lime", "amber", "orange", "coral", "slate"] as const;
 const SUBJECT_BG: Record<(typeof SUBJECTS)[number], string> = {
   sky: "bg-subject-sky",
@@ -43,7 +39,6 @@ export default function DesignPage() {
         <div className="flex flex-wrap gap-3">
           <Button>Iniciar sessão</Button>
           <Button variant="secondary">Cancelar</Button>
-          <Button variant="ghost">Ver detalhes</Button>
           <Button variant="danger">Apagar</Button>
           <Button disabled>Desativado</Button>
         </div>
@@ -61,14 +56,6 @@ export default function DesignPage() {
         </div>
       </Section>
 
-      <Section title="Status">
-        <div className="flex flex-wrap gap-3">
-          {STATUSES.map((s) => (
-            <StatusPill key={s} status={s} />
-          ))}
-        </div>
-      </Section>
-
       <Section title="Campos">
         <Field label="Nome" placeholder="Como você quer ser chamado" hint="Até 60 caracteres." />
         <Field label="Nome com erro" defaultValue="" error="Informe um nome." />
@@ -76,26 +63,6 @@ export default function DesignPage() {
 
       <Section title="Interruptores">
         <SwitchDemo />
-      </Section>
-
-      <Section title="Chips">
-        <div className="flex flex-wrap gap-3">
-          <Chip selected>Semestre atual</Chip>
-          <Chip>Arquivadas</Chip>
-        </div>
-      </Section>
-
-      <h2 className="font-display text-title">Direções para os cartões (protótipos)</h2>
-      <Section title="1. Caderno (listas de matérias e sessões)">
-        <NotebookPrototype />
-      </Section>
-      <Section title="2. Dois lados (Juntos)">
-        <TwoSidesPrototype />
-        <p className="text-caption text-ink-muted">Quando o status da outra pessoa não está disponível:</p>
-        <TwoSidesPrototype otherUnavailable />
-      </Section>
-      <Section title="3. Ficha (cronômetro e destaques)">
-        <IndexCardPrototype />
       </Section>
 
       <Section title="Cores de matéria">

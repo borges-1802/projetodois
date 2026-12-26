@@ -3,9 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Avatar, initialOf } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Chip } from "@/components/ui/chip";
-import { Field } from "@/components/ui/field";
-import { StatusPill, type Status } from "@/components/ui/status-pill";
+import { Choice } from "@/components/ui/choice";
+import { Field, SelectField } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 
 // Componentes base do design system (web/DESIGN_SYSTEM.md). Sem navegador: renderiza para HTML no servidor.
@@ -16,9 +15,9 @@ describe("componentes: texto puro", () => {
   it("texto com marcação é escapado, nunca vira HTML", () => {
     for (const out of [
       html(h(Button, null, SCRIPT)),
-      html(h(Chip, null, SCRIPT)),
+      html(h(SelectField, { label: SCRIPT, hint: SCRIPT, error: SCRIPT, options: [{ id: "1", name: SCRIPT }] })),
       html(h(Field, { label: SCRIPT, hint: SCRIPT, error: SCRIPT })),
-      html(h(Switch, { label: SCRIPT, checked: false, onCheckedChange: () => {} })),
+      html(h(Switch, { label: SCRIPT, description: SCRIPT, words: { on: SCRIPT, off: SCRIPT }, checked: false, onCheckedChange: () => {} })),
       html(h(Avatar, { name: SCRIPT })),
     ]) {
       expect(out).not.toContain("<img");
@@ -27,7 +26,7 @@ describe("componentes: texto puro", () => {
   });
 });
 
-describe("componentes: botão e chip", () => {
+describe("componentes: botão", () => {
   it("botão não envia formulário por engano (type=button) e respeita disabled", () => {
     const out = html(h(Button, { disabled: true, children: "Salvar" }));
     expect(out).toContain('type="button"');
@@ -43,12 +42,15 @@ describe("componentes: botão e chip", () => {
 
   it("alvo de toque de pelo menos 44px", () => {
     expect(html(h(Button, null, "a"))).toContain("min-h-11");
-    expect(html(h(Chip, null, "a"))).toContain("min-h-11");
+    for (const variant of ["secondary", "danger", "nudge"] as const) expect(html(h(Button, { variant, children: "a" }))).toContain("min-h-11");
   });
 
-  it("chip expõe o estado em aria-pressed", () => {
-    expect(html(h(Chip, { selected: true, children: "Arquivadas" }))).toContain('aria-pressed="true"');
-    expect(html(h(Chip, null, "Arquivadas"))).toContain('aria-pressed="false"');
+  it("só o principal é cheio; os outros são texto sublinhado", () => {
+    for (const variant of ["secondary", "danger", "nudge"] as const) {
+      const out = html(h(Button, { variant, children: "a" }));
+      expect(out).toContain("underline");
+      expect(out).not.toContain("bg-");
+    }
   });
 });
 
@@ -68,34 +70,6 @@ describe("componentes: avatar", () => {
     expect(one).toContain(">A<");
     expect(two).toContain(">B<");
     expect(one).toContain('aria-label="Ana"');
-  });
-});
-
-describe("componentes: status", () => {
-  const LABELS: Record<Status, string> = {
-    studying: "Estudando",
-    paused: "Em pausa",
-    offline: "Offline",
-    unavailable: "Indisponível",
-  };
-
-  it("todo estado aparece em texto, não só em cor", () => {
-    for (const [status, label] of Object.entries(LABELS)) {
-      expect(html(h(StatusPill, { status: status as Status }))).toContain(label);
-    }
-  });
-
-  it("sobre um tint de identidade a pílula usa o fundo da página e mantém o texto do estado", () => {
-    const out = html(h(StatusPill, { status: "studying", onTint: true }));
-    expect(out).toContain("bg-surface-page");
-    expect(out).toContain("text-success-text");
-    expect(out).not.toContain("bg-success-tint");
-    expect(out).toContain("Estudando");
-  });
-
-  it("indisponível é discreto (neutro), não usa a cor de erro", () => {
-    const out = html(h(StatusPill, { status: "unavailable" }));
-    expect(out).not.toContain("danger");
   });
 });
 
@@ -121,10 +95,18 @@ describe("componentes: campo e interruptor", () => {
   });
 
   it("o interruptor é um switch acessível com o estado em aria-checked", () => {
-    const on = html(h(Switch, { label: "Mostrar horas", checked: true, onCheckedChange: () => {} }));
-    const off = html(h(Switch, { label: "Mostrar horas", checked: false, onCheckedChange: () => {} }));
+    const on = html(h(Switch, { label: "Horas", words: { on: "Visível", off: "Oculto" }, checked: true, onCheckedChange: () => {} }));
+    const off = html(h(Switch, { label: "Horas", words: { on: "Visível", off: "Oculto" }, checked: false, onCheckedChange: () => {} }));
     expect(on).toContain('role="switch"');
     expect(on).toContain('aria-checked="true"');
     expect(off).toContain('aria-checked="false"');
+    expect(on).toContain("Visível");
+    expect(off).toContain("Oculto");
+  });
+
+  it("a escolha é um controle nativo, com nome e valor", () => {
+    const out = html(h(Choice, { type: "radio", name: "subject_id", value: "1" }));
+    expect(out).toContain('type="radio"');
+    expect(out).toContain('name="subject_id"');
   });
 });

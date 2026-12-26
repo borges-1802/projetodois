@@ -1,0 +1,31 @@
+.one {
+  fill: var(--user-one);
+}
+
+.two {
+  fill: var(--user-two);
+  mix-blend-mode: screen;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .one {
+    animation: meet-one 1.4s ease-in-out infinite alternate;
+  }
+
+  .two {
+    animation: meet-two 1.4s ease-in-out infinite alternate;
+  }
+}
+
+/* medidas do viewBox do desenho */
+@keyframes meet-one {
+  to {
+    transform: translateX(17.5%);
+  }
+}
+
+@keyframes meet-two {
+  to {
+    transform: translateX(-17.5%);
+  }
+}
