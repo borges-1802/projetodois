@@ -116,7 +116,7 @@ Espaço em escala de 4px, `space-1` (4px) a `space-12` (48px). Margem lateral do
 | **Cronômetro** | Antes de iniciar, a matéria aparece como no Índice, com marca-texto e sem margem. Em andamento: margem na cor da matéria, tempo em `timer-xl` e régua de 60 traços, um por minuto da hora atual | `timer/faces.tsx` |
 | **Pomodoro** | Mostrador redondo: um traço por minuto de foco e de pausa (a pausa em `success-text`). Botões redondos com o nome embaixo | `timer/faces.tsx` |
 | **Sessões do dia** | Hora na margem, linha na cor da matéria, tempo à direita | `history/day-list.tsx` |
-| **Matérias** | A pessoa alterna **Margem** (meta à esquerda da linha colorida) e **Índice** (nome com marca-texto, pontilhado e meta à direita) | `subjects/subject-list.tsx` |
+| **Matérias** | A pessoa alterna **Margem** (meta à esquerda da linha colorida) e **Índice** (nome com marca-texto, pontilhado e meta à direita). Matéria é subtópico do semestre: nome em `body-strong`, recuado, em linhas de 2,75 a 3 rem | `subjects/subject-list.tsx` |
 | **Juntos** | A pessoa alterna **Círculos** (os dois da marca) e **Livro** (duas páginas com as mesmas linhas de grade) | `juntos/together.tsx` |
 | **Botões** | Um cheio por tela (`primary`). `secondary`, `danger` e `nudge` são texto sublinhado, e a cor da linha diz o tipo | `ui/button.tsx` |
 | **Campos** | Sem caixa: linha pontilhada, cheia com foco, `danger-text` com erro. Número curto fica ao lado do rótulo (`inline`) | `ui/field.tsx` |
