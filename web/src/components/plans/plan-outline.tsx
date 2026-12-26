@@ -49,7 +49,7 @@ export function PlanOutline({ blocks, showStatus, color }: { blocks: Block[]; sh
             <span aria-hidden className={cn(NUMBER, "pt-3 font-display text-title")}>
               {number}
             </span>
-            <span className={cn("flex min-w-0 gap-4 py-3", lineClasses(status, line))}>
+            <span className={cn("flex min-w-0 gap-4 py-3 group-open:pb-6", lineClasses(status, line))}>
               <span className="min-w-0 flex-1">
                 <span className="block font-display text-heading wrap-anywhere">{block.title}</span>
                 <Meta status={showStatus ? status : null}>{meta}</Meta>
@@ -74,7 +74,7 @@ export function PlanOutline({ blocks, showStatus, color }: { blocks: Block[]; sh
                   {items.map((item, i) => {
                     const itemStatus = showStatus ? (item.status ?? "pending") : "pending";
                     return (
-                      <li key={i} className={ROW}>
+                      <li key={i} className={cn(ROW, "last:*:pb-6")}>
                         <span aria-hidden className={cn(NUMBER, "pt-2.5 text-caption")}>
                           {numberOf(item.code, support ? "" : `${b + 1}.${i + 1}`)}
                         </span>
