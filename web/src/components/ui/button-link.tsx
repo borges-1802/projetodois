@@ -8,15 +8,18 @@ export function ButtonLink({
   variant = "primary",
   size = "md",
   fullWidth,
+  keepScroll = false,
 }: {
   href: string;
   children: string;
   variant?: ButtonVariant;
   size?: ButtonSize;
   fullWidth?: boolean;
+  // troca só uma parte da página: não volta ao topo
+  keepScroll?: boolean;
 }) {
   return (
-    <Link href={href} className={buttonClasses(variant, size, fullWidth)}>
+    <Link href={href} scroll={!keepScroll} className={buttonClasses(variant, size, fullWidth)}>
       {children}
     </Link>
   );
