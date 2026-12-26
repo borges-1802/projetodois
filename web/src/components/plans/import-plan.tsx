@@ -26,7 +26,7 @@ const MODES = [
 
 const COPY_STATUS = {
   idle: "Para a IA devolver o plano no formato certo.",
-  copied: "Instruções copiadas. Cole na IA junto com o seu plano.",
+  copied: "Instruções copiadas. Cole na IA com o seu plano e traga o arquivo ou o texto.",
   failed: "O navegador não deixou copiar. Tente de novo.",
 };
 
