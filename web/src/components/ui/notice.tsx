@@ -38,7 +38,7 @@ const TONE: Record<NoticeMessage["tone"], { box: string; icon: ReactNode }> = {
   },
 };
 
-export function Notice({ message, role }: { message: NoticeMessage; role?: "alert" | "status" }) {
+export function Notice({ message, role, children }: { message: NoticeMessage; role?: "alert" | "status"; children?: ReactNode }) {
   const { box, icon } = TONE[message.tone];
   return (
     <div role={role ?? (message.tone === "success" ? "status" : "alert")} className={`flex items-start gap-3 rounded-md px-4 py-3 ${box}`}>
@@ -48,6 +48,7 @@ export function Notice({ message, role }: { message: NoticeMessage; role?: "aler
       <div className="min-w-0 space-y-0.5">
         <p className="text-body font-semibold text-ink">{message.title}</p>
         {message.detail && <p className="text-caption text-ink/85">{message.detail}</p>}
+        {children}
       </div>
     </div>
   );
