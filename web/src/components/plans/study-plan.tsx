@@ -12,12 +12,13 @@ import { MathText, RichText } from "@/components/ui/rich-text";
 import { cn } from "@/lib/cn";
 import { guard } from "@/lib/forms/guard";
 import { danger, warning, type NoticeMessage } from "@/lib/forms/notice";
-import { blockCount, blockStatus, progressOf, type Block, type Item, type Status } from "@/lib/plans/outline";
+import { blockStatus, progressOf, type Block, type Item, type Status } from "@/lib/plans/outline";
 import { subjectColor } from "@/lib/subjects/colors";
 import { useSafeRefresh } from "@/lib/use-safe-refresh";
+import { BlockDetails, blockExtra, BlockTexts, PlanLayout } from "./block-details";
 import { LeaveGuard } from "./leave-guard";
 import { NoteEditor, type Target } from "./note-editor";
-import { blockNumber, itemNumber, lineClasses, Meta, NUMBER, OpenMark, priorityOf, ROW, SectionName, STATUS, SUB_NUMBER, timeOf } from "./outline-parts";
+import { blockNumber, itemNumber, joined, lineClasses, Meta, NUMBER, priorityOf, ROW, SectionName, STATUS, SUB_NUMBER, timeOf } from "./outline-parts";
 import { PlanProgress } from "./plan-progress";
 
 const UNDO_FOR_MS = 8000;
@@ -36,8 +37,6 @@ const entryOf = (kind: Target["kind"], item: Item, number: string): Entry => ({
   name: number ? `Item ${number}` : "Este item",
   status: item.status ?? "pending",
 });
-
-const joined = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(", ");
 
 function applyChange(blocks: Block[], { entry, to }: Change): Block[] {
   const set = <T extends Item>(item: T): T => (item.id === entry.id ? { ...item, status: to } : item);
@@ -143,58 +142,29 @@ export function StudyPlan({
   return (
     <>
       {progress && <PlanProgress progress={progress} color={color} />}
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start lg:gap-16">
-        <div className="min-w-0 space-y-6 empty:hidden lg:order-last">{aside}</div>
-        <ol className="min-w-0">
-          {shown.map((block, b) => {
-            const support = block.counts_progress === false;
-            const status = blockStatus(block);
-            const items = block.subblocks ?? [];
-            const number = blockNumber(block, b);
-            const extra = joined(priorityOf(block), support && "fora da conta do progresso");
-            return (
-              <li key={block.id}>
-                {block.section && block.section !== shown[b - 1]?.section && <SectionName>{block.section}</SectionName>}
-                {items.length === 0 ? (
-                  row(entryOf("block", block, number), number, true, joined(timeOf(block), extra), block)
-                ) : (
-                  <details className="group" open={startOpen[b]}>
-                    <summary className={cn(ROW, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
-                      <span aria-hidden className={cn(NUMBER, "pt-3 font-display text-title group-open:text-ink")}>
-                        {number}
-                      </span>
-                      <span className={cn("flex min-w-0 gap-4 py-3 group-open:pb-6", lineClasses(status === "studying" ? "done" : status, line))}>
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-display text-heading wrap-anywhere">
-                            <MathText text={block.title} />
-                          </span>
-                          <Meta status={status}>{joined(blockCount(block), extra)}</Meta>
-                        </span>
-                        <OpenMark />
-                      </span>
-                    </summary>
-                    {(block.materials || block.notes) && (
-                      <div className={ROW}>
-                        <span aria-hidden />
-                        <div className={cn("space-y-5 pb-6", lineClasses("done", line))}>
-                          <BlockTexts block={block} />
-                        </div>
-                      </div>
-                    )}
-                    <ol className="*:last:*:pb-6">
-                      {items.map((item, i) => {
-                        const code = itemNumber(item, support, b, i);
-                        const meta = joined(timeOf(item), priorityOf(item), item.optional && "opcional");
-                        return <li key={item.id}>{row(entryOf("subblock", item, code), code, false, meta, block)}</li>;
-                      })}
-                    </ol>
-                  </details>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </div>
+      <PlanLayout aside={aside}>
+        {shown.map((block, b) => {
+          const support = block.counts_progress === false;
+          const items = block.subblocks ?? [];
+          const number = blockNumber(block, b);
+          return (
+            <li key={block.id}>
+              {block.section && block.section !== shown[b - 1]?.section && <SectionName>{block.section}</SectionName>}
+              {items.length === 0 ? (
+                row(entryOf("block", block, number), number, true, joined(timeOf(block), blockExtra(block)), block)
+              ) : (
+                <BlockDetails block={block} index={b} line={line} open={startOpen[b]}>
+                  {items.map((item, i) => {
+                    const code = itemNumber(item, support, b, i);
+                    const meta = joined(timeOf(item), priorityOf(item), item.optional && "opcional");
+                    return <li key={item.id}>{row(entryOf("subblock", item, code), code, false, meta, block)}</li>;
+                  })}
+                </BlockDetails>
+              )}
+            </li>
+          );
+        })}
+      </PlanLayout>
 
       <p role="status" className="sr-only">
         {message?.type === "undo" && `${message.entry.name} concluído. Dá para desfazer por alguns segundos.`}
@@ -220,24 +190,6 @@ export function StudyPlan({
       />
       <LeaveGuard />
     </>
-  );
-}
-
-function BlockTexts({ block }: { block: Block }) {
-  return (
-    <>
-      {block.notes && <TextBlock title="Notas do bloco">{block.notes}</TextBlock>}
-      {block.materials && <TextBlock title="Materiais">{block.materials}</TextBlock>}
-    </>
-  );
-}
-
-function TextBlock({ title, children }: { title: string; children: string }) {
-  return (
-    <div className="space-y-2">
-      <h3 className="font-display text-heading">{title}</h3>
-      <RichText text={children} />
-    </div>
   );
 }
 
@@ -303,7 +255,7 @@ function EntryRow({
             <>
               {item.details && (
                 <div className="text-body-lg">
-                  <TextBlock title="O que fazer">{item.details}</TextBlock>
+                  <RichText text={item.details} />
                 </div>
               )}
               {children}

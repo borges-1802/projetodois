@@ -123,6 +123,8 @@ Espaço em escala de 4px, `space-1` (4px) a `space-12` (48px). Margem lateral do
 | **Texto comprido** | A única entrada com caixa (`TextAreaField`), em fonte de código: a borda mostra onde o texto rola | `ui/field.tsx` |
 | **Plano** | Número do bloco na margem; sub-bloco inteiro (número e texto) um recuo para dentro, embaixo do título do bloco; a linha usa a cor da matéria no que já começou, fica mais grossa no que está em estudo e tracejada no opcional. O estado vai escrito em uma etiqueta. Blocos fechados, em `<details>` | `plans/plan-outline.tsx` |
 | **Progresso do plano** | Um traço por item, agrupados por bloco; o concluído é mais alto e na cor da matéria. O número vem escrito | `plans/plan-progress.tsx` |
+| **Planos no Juntos** | Matéria, título, régua e "Ver os blocos". Sem nada, sempre "Nada para mostrar.", sem dizer por quê. O plano compartilhado abre só para leitura | `juntos/other-plans.tsx`, `plans/shared-plan.tsx` |
+| **O que a outra pessoa vê** | Lista que abre no próprio plano, com o resumo ao lado do título. Esconder vale na hora; mostrar o conteúdo pede confirmação | `plans/plan-visibility.tsx` |
 | **Anotação** | Campo que salva sozinho, com "Salvando", "Salvo" ou "Não salvo" ao lado do título. Com fórmula, mostra "Como aparece" | `plans/note-editor.tsx` |
 | **Fórmulas** | `$...$` e `$$...$$` viram MathML. Sem HTML do texto e sem estilo inline; fórmula larga rola no próprio texto | `ui/rich-text.tsx` |
 | **Escolhas** | Rádio e caixa nativos, desenhados como círculo de 1,5rem | `ui/choice.tsx` |

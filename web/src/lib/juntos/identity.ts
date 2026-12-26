@@ -1,5 +1,7 @@
 export type Identity = "user-one" | "user-two";
 
+export const NAME_COLOR: Record<Identity, string> = { "user-one": "text-user-one-text", "user-two": "text-user-two-text" };
+
 export type ProfileRow = { user_id: string; display_name: string; created_at: string };
 
 export type Person = { userId: string; name: string; identity: Identity; photo?: string };
