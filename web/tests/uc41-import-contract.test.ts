@@ -34,6 +34,35 @@ describe("UC41: plano aceito", () => {
     expect(plan(withItem({ title: "x", details })).blocks[0].subblocks?.[1].details).toBe(details);
   });
 
+  // o que um editor de Markdown faz com o texto ao copiar
+  const asMarkdown = (json: string) =>
+    json
+      .replace(/\\(?=[!-/:-@[-\x60{-~])/g, "\\\\")
+      .replace(/^ +/gm, (spaces) => "&#x20;" + spaces.slice(1))
+      .replace(/\n/g, "\\\n");
+
+  it("copiado como Markdown, vira o mesmo plano: barras no fim da linha, &#x20; e barras a mais", () => {
+    const details = 'Diga "por quê".\nCom $\\theta$, $U \\cap W$ e $\\{x_1\\}$:\n$$\n\\begin{bmatrix} 1 \\\\ 2 \\end{bmatrix}\n$$';
+    const json = JSON.stringify(base({ notes: "um\ndois", blocks: [{ title: "Matrizes $[A \\mid I]$", subblocks: [{ title: "x", details }] }] }), null, 2);
+    const copied = asMarkdown(json);
+    expect(copied).toContain("{\\\n&#x20;");
+    expect(copied).toContain("\\\\\\theta");
+    expect(plan(copied)).toEqual(plan(json));
+    expect(plan(copied.replace(/\n/g, "\r\n"))).toEqual(plan(json));
+    expect(plan(json.replace(/^ +/gm, (spaces) => "\u00a0".repeat(spaces.length)))).toEqual(plan(json));
+  });
+
+  it("um JSON certo não é mexido, mesmo com essas marcas no texto", () => {
+    const notes = "Escreva &#x20; e \\[ no caderno";
+    expect(plan(base({ notes })).notes).toBe(notes);
+  });
+
+  it("copiado como Markdown e com erro de verdade, o aviso mostra a linha certa e limpa", () => {
+    const wrong = '{\n  "schema_version": 1,\n  "title": "Física"\n  "blocks": []\n}';
+    expect(problem(asMarkdown(wrong))).toEqual(problem(wrong));
+    expect(problem(asMarkdown(wrong)).place).toBe("Linha 4");
+  });
+
   it("cifrão de dinheiro não vira fórmula", () => {
     expect(plan(base({ notes: "Livro R$ 50\nApostila R$ 20" })).notes).toContain("\n");
   });

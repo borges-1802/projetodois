@@ -162,6 +162,17 @@ const tooMany = (what: string, count: number, max: number): PlanProblem => ({
 
 // --- Leitura do texto ---------------------------------------------------------------------------------------------------
 
+// Copiado de uma tela que escreve em Markdown (chat, documento), o JSON chega com barra no fim das linhas, "&#x20;" no
+// lugar dos espaços e barra a mais antes de pontuação. Barra seguida de quebra de linha nunca é JSON válido, então
+// reconhecer a cópia não confunde um plano escrito com erro. O espaço especial de páginas (\u00a0) sozinho só vira espaço.
+const MARKDOWN_COPY = /\\\r?\n|&#x20;|&nbsp;/i;
+const MARKDOWN_MARKS = /\\(\r?\n|[!-/:-@[-`{-~])|&#x20;|&nbsp;/gi;
+
+function cleanCopy(json: string): string {
+  const spaced = json.replaceAll("\u00a0", " ");
+  return MARKDOWN_COPY.test(spaced) ? spaced.replace(MARKDOWN_MARKS, (_, escaped?: string) => escaped ?? " ") : spaced;
+}
+
 // Barra que não abre um escape do JSON (\perp, \underline). Os escapes certos são consumidos inteiros.
 const SLASHES = /\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4})|\\/g;
 
@@ -218,12 +229,19 @@ export function parsePlan(raw: string): ParsedPlan {
   const start = raw.indexOf("{");
   const end = raw.lastIndexOf("}");
   if (start < 0 || end < start) return fail({ title: "Não há um plano neste texto", fix: "Copie da primeira até a última chave { }." });
-  const json = raw.slice(start, end + 1);
+  const copied = raw.slice(start, end + 1);
+  const lineOffset = raw.slice(0, start).split("\n").length - 1;
   let root: unknown;
   try {
-    root = JSON.parse(json);
+    root = JSON.parse(copied);
   } catch (error) {
-    return fail(syntaxProblem(json, raw.slice(0, start).split("\n").length - 1, error));
+    const json = cleanCopy(copied);
+    if (json === copied) return fail(syntaxProblem(copied, lineOffset, error));
+    try {
+      root = JSON.parse(json);
+    } catch (stillWrong) {
+      return fail(syntaxProblem(json, lineOffset, stillWrong));
+    }
   }
 
   // limites antes do resto: não vale conferir milhares de itens para depois recusar

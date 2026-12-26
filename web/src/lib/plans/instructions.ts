@@ -21,7 +21,7 @@ export const EXAMPLE_PLAN = String.raw`{
   ]
 }`;
 
-export const AI_INSTRUCTIONS = String.raw`Converta o meu plano de estudo para JSON, no formato abaixo. Responda só com o JSON, inteiro, sem comentários e sem resumir a lista.
+export const AI_INSTRUCTIONS = String.raw`Converta o meu plano de estudo para JSON, no formato abaixo. Entregue o JSON como um arquivo .json para baixar. Se não puder criar arquivos, responda só com o JSON em um único bloco de código. Nos dois casos, inteiro, sem comentários e sem resumir a lista.
 
 FORMATO
 Plano: schema_version (sempre 1), title, notes (opcional), blocks (lista).
