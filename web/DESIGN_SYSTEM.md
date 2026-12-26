@@ -113,7 +113,7 @@ Espaço em escala de 4px, `space-1` (4px) a `space-12` (48px). Margem lateral do
 
 | Onde | Como é | Código |
 | --- | --- | --- |
-| **Cronômetro** | Margem na cor da matéria, tempo em `timer-xl` e régua de 60 traços, um por minuto da hora atual | `timer/faces.tsx` |
+| **Cronômetro** | Antes de iniciar, a matéria aparece como no Índice, com marca-texto e sem margem. Em andamento: margem na cor da matéria, tempo em `timer-xl` e régua de 60 traços, um por minuto da hora atual | `timer/faces.tsx` |
 | **Pomodoro** | Mostrador redondo: um traço por minuto de foco e de pausa (a pausa em `success-text`). Botões redondos com o nome embaixo | `timer/faces.tsx` |
 | **Sessões do dia** | Hora na margem, linha na cor da matéria, tempo à direita | `history/day-list.tsx` |
 | **Matérias** | A pessoa alterna **Margem** (meta à esquerda da linha colorida) e **Índice** (nome com marca-texto, pontilhado e meta à direita) | `subjects/subject-list.tsx` |
@@ -131,6 +131,7 @@ Espaço em escala de 4px, `space-1` (4px) a `space-12` (48px). Margem lateral do
 | **Abas** | Hoje, Matérias, Juntos e Eu: barra embaixo no celular, menu à esquerda no computador. A atual tem ícone cheio. Só o login não tem | `nav/app-nav.tsx` |
 | **Faixa da sessão** | Acima das abas, fora do Hoje, com a matéria e o tempo da sessão aberta | `nav/session-strip.tsx` |
 | **Aviso rápido** | Acima das abas: "Desfazer" por alguns segundos, ou a falha até a pessoa fechar | `plans/study-plan.tsx` |
+| **Linha de ajuste** | Linha inteira tocável, de no mínimo 3,5 rem: nome em `body-strong`, valor à direita e seta em `primary-text`, com fio embaixo. "Sair da conta" usa o ícone de saída | `ui/setting-row.tsx` |
 | **Confirmação** | Folha embaixo no celular, centro no computador. O botão cheio é o que não perde nada | `ui/confirm-sheet.tsx` |
 | **Espera** | Os dois círculos se encontrando, um texto e o desenho da tela que vem (`shape`). Parados com `prefers-reduced-motion` | `ui/waiting.tsx` |
 

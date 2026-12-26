@@ -16,7 +16,7 @@ const lines = (count: number) =>
 const SHAPE = {
   none: null,
   rows: text("h-12", "h-12", "h-12"),
-  timer: <div className="ml-12 space-y-5 border-l-[0.375rem] border-line pl-5">{text("h-3.5 w-2/5", "h-7 w-4/5", "h-12")}</div>,
+  timer: text("h-3.5 w-2/5", "h-7 w-4/5", "h-4 w-1/3", "mt-8 h-12"),
   sessions: (
     <>
       {text("h-5 w-1/2")}

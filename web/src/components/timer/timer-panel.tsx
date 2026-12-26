@@ -253,12 +253,14 @@ function StartForm({
       <form
         ref={formRef}
         {...withSound(form)}
-        className={cn("ml-6 space-y-5 border-l-[0.375rem] py-1 pl-4 sm:ml-12", subjectColor(chosen.color).margin)}
+        className="space-y-5"
       >
         <input type="hidden" name="subject_id" value={chosen.id} />
         <div>
           <p className="text-caption text-ink-muted">{isLast ? "Última que você estudou" : picked ? "Escolhida agora" : "Para começar"}</p>
-          <h2 className="wrap-anywhere font-display text-title-lg">{chosen.name}</h2>
+          <h2 className="font-display text-title-lg">
+            <span className={cn("marker wrap-anywhere", subjectColor(chosen.color).mark)}>{chosen.name}</span>
+          </h2>
           {isLast && <p className="text-ink-muted">{last.when}</p>}
         </div>
         <div className="space-y-2">
@@ -292,16 +294,16 @@ function StartForm({
                 {group.subjects
                   .filter((subject) => subject.id !== chosen.id)
                   .map((subject) => (
-                    <li key={subject.id} className={cn("ml-6 border-l-[0.375rem] sm:ml-12", subjectColor(subject.color).margin)}>
+                    <li key={subject.id}>
                       <button
                         type="button"
                         onClick={() => {
                           setPicked(subject.id);
                           setListing(false);
                         }}
-                        className="min-h-12 w-full py-3 pl-4 text-left wrap-anywhere font-display text-heading underline-offset-4 hover:underline"
+                        className="min-h-12 w-full py-3 text-left font-display text-heading transition hover:brightness-125"
                       >
-                        {subject.name}
+                        <span className={cn("marker wrap-anywhere", subjectColor(subject.color).mark)}>{subject.name}</span>
                       </button>
                     </li>
                   ))}

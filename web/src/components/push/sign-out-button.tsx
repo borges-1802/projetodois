@@ -2,7 +2,7 @@
 
 import { useRef, type SubmitEvent } from "react";
 import { removeSubscription } from "@/app/notificacoes/actions";
-import { Button } from "@/components/ui/button";
+import { LeaveRow } from "@/components/ui/setting-row";
 import { currentSubscription } from "@/lib/push/client";
 
 export function SignOutButton() {
@@ -29,9 +29,7 @@ export function SignOutButton() {
 
   return (
     <form action="/auth/signout" method="post" onSubmit={leave}>
-      <Button type="submit" variant="secondary">
-        Sair da conta
-      </Button>
+      <LeaveRow name="Sair da conta" />
     </form>
   );
 }
