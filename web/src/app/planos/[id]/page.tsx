@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { PlanNotes } from "@/components/plans/block-details";
+import { PlanVisibility } from "@/components/plans/plan-visibility";
 import { StudyPlan } from "@/components/plans/study-plan";
 import { UndoImport } from "@/components/plans/undo-import";
 import { Notice } from "@/components/ui/notice";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
-import { RichText } from "@/components/ui/rich-text";
 import { Waiting } from "@/components/ui/waiting";
 import { success } from "@/lib/forms/notice";
 import { loadPlan } from "@/lib/plans/load";
+import { loadViewer } from "@/lib/plans/load-visibility";
 import { idSchema } from "@/lib/subjects/schema";
 
 export const metadata: Metadata = { title: "Plano" };
@@ -29,7 +31,7 @@ export default function PlanPage(props: Props) {
 async function PlanView({ params, searchParams }: Props) {
   const { id } = await params;
   if (!idSchema.safeParse(id).success) notFound();
-  const plan = await loadPlan(id);
+  const [plan, viewer] = await Promise.all([loadPlan(id), loadViewer()]);
   if (!plan) notFound();
   const { importado, item } = await searchParams;
 
@@ -42,20 +44,16 @@ async function PlanView({ params, searchParams }: Props) {
         color={plan.subject.color}
         openItem={idSchema.safeParse(item).success ? item : undefined}
         aside={
-          (plan.notes || plan.untouched) && (
-            <>
-              {plan.notes && (
-                <details className="group">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
-                    <span className="font-display text-heading">Notas do plano</span>
-                    <span aria-hidden className="text-title leading-none text-ink-muted before:content-['+'] group-open:before:content-['−']" />
-                  </summary>
-                  <RichText text={plan.notes} />
-                </details>
-              )}
-              {plan.untouched && <UndoImport planId={plan.id} subjectId={plan.subject.id} />}
-            </>
-          )
+          <>
+            {viewer &&
+              (plan.archived ? (
+                <p className="text-ink-muted">Está arquivado: {viewer.name} não vê este plano.</p>
+              ) : (
+                <PlanVisibility planId={plan.id} saved={plan.shown} viewer={viewer} />
+              ))}
+            {plan.notes && <PlanNotes>{plan.notes}</PlanNotes>}
+            {plan.untouched && <UndoImport planId={plan.id} subjectId={plan.subject.id} />}
+          </>
         }
       />
     </>

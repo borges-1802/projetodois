@@ -15,6 +15,8 @@ import { success } from "@/lib/forms/notice";
 import { loadRecentOf } from "@/lib/history/load";
 import { loadNotesOf, loadPlansOf, type SubjectNote } from "@/lib/plans/load";
 import { progressOf, sizeOf } from "@/lib/plans/outline";
+import { loadViewer } from "@/lib/plans/load-visibility";
+import { seesText } from "@/lib/plans/visibility";
 import { subjectColor } from "@/lib/subjects/colors";
 import { formatMinutes } from "@/lib/subjects/format";
 import { loadSubject } from "@/lib/subjects/load";
@@ -38,7 +40,7 @@ export default function SubjectPage(props: Props) {
 async function Subject({ params, searchParams }: Props) {
   const { id } = await params;
   const { subject, semester } = (await loadSubject(id)) ?? notFound();
-  const [plans, sessions, { desfeito }] = await Promise.all([loadPlansOf(id), loadRecentOf(id), searchParams]);
+  const [plans, sessions, viewer, { desfeito }] = await Promise.all([loadPlansOf(id), loadRecentOf(id), loadViewer(), searchParams]);
   const notes = await loadNotesOf(plans.map((plan) => plan.id));
 
   const archived = subject.archived_at !== null;
@@ -101,6 +103,11 @@ async function Subject({ params, searchParams }: Props) {
                         <span className="text-caption text-ink-muted">{sizeOf(plan.blocks)}</span>
                       )}
                     </Link>
+                    {viewer && (
+                      <p className="mt-1 text-caption text-ink-muted">
+                        {seesText(viewer.name, closed || viewer.hiddenByPrivacy ? "nothing" : plan.shown)}
+                      </p>
+                    )}
                   </li>
                 );
               })}

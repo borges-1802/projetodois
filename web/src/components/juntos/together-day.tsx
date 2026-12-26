@@ -2,17 +2,16 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { cn } from "@/lib/cn";
 import { addDays, formatDuration } from "@/lib/history/time";
 import type { PersonDay } from "@/lib/juntos/day";
+import { NAME_COLOR } from "@/lib/juntos/identity";
 import { subjectColor } from "@/lib/subjects/colors";
 import { formatDateBr } from "@/lib/subjects/format";
-
-const NAME = { "user-one": "text-user-one-text", "user-two": "text-user-two-text" };
 
 // Quem ocultou as horas e quem não estudou têm a mesma tela, sem total: "0 min" diria que não estudou.
 function PersonSection({ person }: { person: PersonDay }) {
   return (
     <section className="min-w-0 space-y-2">
       <div className="flex items-baseline justify-between gap-4">
-        <h3 className={cn("min-w-0 wrap-anywhere text-body-strong", NAME[person.identity])}>
+        <h3 className={cn("min-w-0 wrap-anywhere text-body-strong", NAME_COLOR[person.identity])}>
           {person.isMe ? `${person.name} (você)` : person.name}
         </h3>
         {person.entries.length > 0 && (

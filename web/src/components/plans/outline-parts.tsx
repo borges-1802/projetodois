@@ -32,6 +32,8 @@ export function Meta({ status, children }: { status: Status | null; children: st
   );
 }
 
+export const joined = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(", ");
+
 export const timeOf = (item: Item) => (item.estimated_minutes ? formatMinutes(item.estimated_minutes) : "sem tempo previsto");
 
 const PRIORITY = { max: "prioridade máxima", high: "prioridade alta", normal: null };
@@ -48,6 +50,12 @@ export function SectionName({ children }: { children: string }) {
   return <p className="pt-5 pb-1 pl-12 text-label text-ink-muted wrap-anywhere">{children}</p>;
 }
 
-export function OpenMark() {
-  return <span aria-hidden className="text-title leading-none text-ink-muted before:content-['+'] group-open:before:content-['−']" />;
+// "item": dentro de um bloco que também abre, responde só ao próprio <details> (group/item).
+export function OpenMark({ item = false }: { item?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn("text-title leading-none text-ink-muted before:content-['+']", item ? "group-open/item:before:content-['−']" : "group-open:before:content-['−']")}
+    />
+  );
 }
