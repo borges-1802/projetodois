@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { ImportPlan } from "@/components/plans/import-plan";
+import { Page } from "@/components/ui/page";
 import { Waiting } from "@/components/ui/waiting";
 import { loadMine } from "@/lib/subjects/load";
 
@@ -11,11 +12,11 @@ type Params = Promise<{ id: string }>;
 
 export default function ImportPlanPage({ params }: { params: Params }) {
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-8 px-4 py-10 lg:max-w-5xl">
+    <Page wide>
       <Suspense fallback={<Waiting label="Carregando" />}>
         <Importer params={params} />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 

@@ -1,10 +1,11 @@
 import "server-only";
 
-import { loadMine, type SubjectRow } from "@/lib/subjects/load";
+import { loadMine, requireSession, type SubjectRow } from "@/lib/subjects/load";
 import { orderSemesters, todayIn } from "@/lib/subjects/format";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { focusTargetMs, pomodoroPhase, type Pomodoro } from "./pomodoro";
+import { studiedOn } from "@/lib/history/time";
 import { elapsedMs, toLocalInput } from "./time";
 
 export type OpenSession = {
@@ -27,19 +28,28 @@ export type SubjectGroup = { id: string; name: string; subjects: SubjectRow[] };
 
 export type PomodoroMinutes = { focus: number; rest: number };
 
-export async function loadToday(): Promise<{
-  session: OpenSession | null;
-  groups: SubjectGroup[];
-  minutes: PomodoroMinutes;
-}> {
-  const { supabase, userId, semesters, subjects, timezone } = await loadMine();
+// a última matéria estudada que ainda pode ser escolhida
+export type LastStudied = { subjectId: string; when: string };
 
-  const prefs = await supabase
+export async function loadPomodoroMinutes(): Promise<PomodoroMinutes> {
+  const { supabase, userId } = await requireSession();
+  const { data } = await supabase
     .from("profiles")
     .select("pomodoro_focus_min, pomodoro_break_min")
     .eq("user_id", userId)
     .maybeSingle();
-  const minutes = { focus: prefs.data?.pomodoro_focus_min ?? 25, rest: prefs.data?.pomodoro_break_min ?? 5 };
+  return { focus: data?.pomodoro_focus_min ?? 25, rest: data?.pomodoro_break_min ?? 5 };
+}
+
+export async function loadToday(): Promise<{
+  session: OpenSession | null;
+  groups: SubjectGroup[];
+  minutes: PomodoroMinutes;
+  last: LastStudied | null;
+}> {
+  const { supabase, userId, semesters, subjects, timezone } = await loadMine();
+
+  const minutes = await loadPomodoroMinutes();
 
   const open = await supabase
     .from("study_sessions")
@@ -85,7 +95,25 @@ export async function loadToday(): Promise<{
     }))
     .filter((group) => group.subjects.length > 0);
 
-  return { session, groups, minutes };
+  return { session, groups, minutes, last: session ? null : await lastStudied(groups) };
+}
+
+// Só uma sugestão: se esta leitura falhar, a tela oferece a primeira matéria.
+async function lastStudied(groups: SubjectGroup[]): Promise<LastStudied | null> {
+  const ids = groups.flatMap((group) => group.subjects.map((subject) => subject.id));
+  if (ids.length === 0) return null;
+  const { supabase, userId, timezone } = await loadMine();
+  const { data } = await supabase
+    .from("study_sessions")
+    .select("subject_id, started_at, active_ms")
+    .eq("user_id", userId)
+    .in("subject_id", ids)
+    .not("ended_at", "is", null)
+    .is("archived_at", null)
+    .order("started_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data && { subjectId: data.subject_id, when: studiedOn(data.started_at, Number(data.active_ms), timezone) };
 }
 
 export type PomodoroWatch = {
@@ -98,33 +126,44 @@ export type PomodoroWatch = {
   remainingMs: number;
 };
 
-// O mínimo para o aviso em qualquer tela. O RLS só mostra sessão aberta à própria pessoa; sem login, sem
-// pomodoro ou com erro, não há o que avisar (e a tela não pode cair por causa disso).
-export async function loadPomodoroWatch(): Promise<PomodoroWatch | null> {
-  if (!isSupabaseConfigured()) return null;
+export type OpenStrip = Pick<
+  OpenSession,
+  "subjectName" | "subjectColor" | "paused" | "elapsedMs" | "serverNow" | "pausedForMs" | "pomodoro"
+>;
+
+const NOTHING = { session: null, watch: null };
+
+// A sessão aberta para a faixa das abas e o aviso do pomodoro, em qualquer tela. O RLS só mostra sessão aberta à
+// própria pessoa; sem login ou com erro, não há o que mostrar (e a tela não pode cair por causa disso).
+export async function loadOpenStrip(): Promise<{ session: OpenStrip | null; watch: PomodoroWatch | null }> {
+  if (!isSupabaseConfigured()) return NOTHING;
   const supabase = await createClient();
   const { data: row, error } = await supabase
     .from("study_sessions")
-    .select("id, last_resumed_at, active_ms, paused_at, focus_ms, break_ms")
+    .select("id, last_resumed_at, active_ms, paused_at, focus_ms, break_ms, subjects(name, color)")
     .is("ended_at", null)
-    .not("focus_ms", "is", null)
     .maybeSingle();
-  if (error || !row) return null;
+  if (error || !row) return NOTHING;
 
   const clock = await supabase.rpc("study_clock");
-  if (clock.error || typeof clock.data !== "string") return null;
+  if (clock.error || typeof clock.data !== "string") return NOTHING;
 
+  const serverNow = clock.data;
   const activeMs = Number(row.active_ms);
   const focusMs = Number(row.focus_ms);
-  const targetMs = focusTargetMs(activeMs, focusMs);
   const paused = row.paused_at !== null;
-  const { phase, remainingMs } = pomodoroPhase({
-    focusMs,
-    breakMs: Number(row.break_ms),
-    targetMs,
+  const subject = row.subjects as unknown as { name: string; color: string } | null;
+  const session: OpenStrip = {
+    subjectName: subject?.name ?? "Matéria",
+    subjectColor: subject?.color ?? "",
     paused,
-    elapsedMs: elapsedMs({ ...row, active_ms: activeMs, focus_ms: focusMs }, clock.data),
-    pausedForMs: row.paused_at === null ? 0 : Date.parse(clock.data) - Date.parse(row.paused_at),
-  });
-  return { id: row.id, block: `${row.id}:${row.last_resumed_at}`, serverNow: clock.data, paused, phase, remainingMs };
+    elapsedMs: elapsedMs({ ...row, active_ms: activeMs, focus_ms: focusMs }, serverNow),
+    serverNow,
+    pausedForMs: row.paused_at === null ? 0 : Date.parse(serverNow) - Date.parse(row.paused_at),
+    pomodoro: focusMs ? { focusMs, breakMs: Number(row.break_ms), targetMs: focusTargetMs(activeMs, focusMs) } : null,
+  };
+  if (!session.pomodoro) return { session, watch: null };
+
+  const { phase, remainingMs } = pomodoroPhase({ ...session.pomodoro, ...session });
+  return { session, watch: { id: row.id, block: `${row.id}:${row.last_resumed_at}`, serverNow, paused, phase, remainingMs } };
 }

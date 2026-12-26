@@ -1,10 +1,13 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { refresh } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 import { danger, SAVE_FAILED, warning, type NoticeMessage } from "@/lib/forms/notice";
 import { parsePlan, toDatabase, type Plan, type PlanProblem } from "@/lib/plans/contract";
+import type { SaveResult } from "@/lib/plans/note-saver";
+import { cleanNote, NOTE_MAX } from "@/lib/plans/note";
 import { requireSession } from "@/lib/subjects/load";
 import { idSchema } from "@/lib/subjects/schema";
 
@@ -58,6 +61,76 @@ export async function undoImport(planId: string, subjectId: string): Promise<Not
   const { data, error } = await supabase.rpc("undo_plan_import", { p_plan_id: ids.data[0] });
   if (error) return SAVE_FAILED;
   if (data === "has_progress") return warning("Não dá mais para desfazer", "Você já começou este plano.");
+  if (data === "has_notes") return warning("Não dá para desfazer com anotações", "Apague as anotações deste plano antes.");
   // 'unavailable': o plano não existe mais, por exemplo porque a resposta da primeira tentativa se perdeu
   redirect(`/materias/${ids.data[1]}?desfeito=1`, RedirectType.replace);
+}
+
+// ---------------------------------------------------------------------------
+// UC45: marcar um item (bloco sem itens, ou sub-bloco). O dono e as datas são do banco.
+
+const TABLE = { block: "study_blocks", subblock: "study_subblocks" } as const;
+const statusSchema = z.enum(["pending", "studying", "done"]);
+
+const markSchema = z.object({
+  kind: z.enum(["block", "subblock"]),
+  id: idSchema,
+  // o estado que a pessoa via ao tocar: se já é outro, nada muda
+  from: statusSchema,
+  to: statusSchema,
+  // só no desfazer: o momento da mudança que ele desfaz, como o servidor devolveu
+  changedAt: z.iso.datetime({ offset: true }).optional(),
+});
+
+export type MarkInput = z.input<typeof markSchema>;
+export type MarkResult = { status: "ok"; changedAt: string } | { status: "changed" } | { status: "failed" };
+
+export async function markItem(input: MarkInput): Promise<MarkResult> {
+  const parsed = markSchema.safeParse(input);
+  if (!parsed.success) return { status: "failed" };
+  const { kind, id, from, to, changedAt } = parsed.data;
+
+  const { supabase, userId } = await requireSession();
+  let change = supabase.from(TABLE[kind]).update({ status: to }).eq("id", id).eq("user_id", userId).eq("status", from);
+  if (changedAt) change = change.eq("updated_at", changedAt);
+  const { data, error } = await change.select("updated_at").maybeSingle();
+  // a lista volta com o que está no banco, tenha dado certo ou não
+  refresh();
+  if (error) return { status: "failed" };
+  if (data) return { status: "ok", changedAt: data.updated_at };
+  if (changedAt) return { status: "changed" };
+
+  // toque repetido, ou a resposta anterior se perdeu: já está como a pessoa quer
+  const now = await supabase.from(TABLE[kind]).select("status, updated_at").eq("id", id).eq("user_id", userId).maybeSingle();
+  return now.data?.status === to ? { status: "ok", changedAt: now.data.updated_at } : { status: "changed" };
+}
+
+// UC11: anotação privada. O banco confere o dono, o tamanho e se outra tela mudou o texto.
+
+const noteSchema = z.object({
+  kind: z.enum(["block", "subblock"]),
+  id: idSchema,
+  body: z.string().max(NOTE_MAX),
+  version: idSchema.nullable(),
+});
+
+export async function saveNote(input: z.input<typeof noteSchema>): Promise<SaveResult> {
+  const parsed = noteSchema.safeParse(input);
+  if (!parsed.success) return { status: "failed" };
+  const { kind, id, body, version } = parsed.data;
+
+  const { supabase } = await requireSession();
+  const { data, error } = await supabase.rpc("save_study_note", {
+    p_block_id: kind === "block" ? id : null,
+    p_subblock_id: kind === "subblock" ? id : null,
+    p_body: cleanNote(body),
+    p_version: version,
+  });
+  if (error) return { status: "failed" };
+  const result = data as { status: string; version: string | null; body?: string };
+  if (result.status === "ok") return { status: "ok", version: result.version };
+  if (result.status === "conflict") {
+    return { status: "conflict", note: result.version === null ? null : { body: result.body ?? "", version: result.version } };
+  }
+  return { status: "unavailable" };
 }

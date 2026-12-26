@@ -8,6 +8,7 @@ import {
   INVALID_END,
   INVALID_POMODORO,
   NO_SUBJECT,
+  POMODORO_SAVED,
   pomodoroSchema,
   resultMessage,
   startSchema,
@@ -105,5 +106,5 @@ export async function savePomodoro(_previous: TimerState, formData: FormData): P
     .update({ pomodoro_focus_min: parsed.data.focus, pomodoro_break_min: parsed.data.rest })
     .eq("user_id", userId);
   refresh();
-  return error ? TIMER_ERROR : null;
+  return error ? TIMER_ERROR : POMODORO_SAVED;
 }

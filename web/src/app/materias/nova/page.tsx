@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { SubjectForm } from "@/components/subjects/forms";
+import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Waiting } from "@/components/ui/waiting";
 import { loadMine } from "@/lib/subjects/load";
@@ -13,12 +14,12 @@ type SearchParams = Promise<{ semestre?: string }>;
 
 export default function NewSubjectPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-8 px-4 py-10">
-      <PageHeader title="Nova matéria" href="/materias" link="Cancelar" />
+    <Page>
+      <PageHeader title="Nova matéria" side={{ href: "/materias", label: "Cancelar" }} />
       <Suspense fallback={<Waiting label="Carregando" />}>
         <Creator searchParams={searchParams} />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 

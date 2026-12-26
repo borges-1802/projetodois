@@ -49,7 +49,7 @@ describe("avisos e tela de erro", () => {
   it("a tela de erro oferece tentar de novo e não mostra o erro original", () => {
     const out = renderToStaticMarkup(h(ErrorPage, { error: new Error("segredo do banco"), retry: () => {} }));
     expect(out).toContain("Tentar de novo");
-    expect(out).toContain('href="/"');
+    expect(out).toContain('href="/hoje"');
     expect(out).not.toContain("segredo do banco");
   });
 

@@ -28,9 +28,9 @@ export function SignOutButton() {
   }
 
   return (
-    <form className="shrink-0 *:justify-end" action="/auth/signout" method="post" onSubmit={leave}>
+    <form action="/auth/signout" method="post" onSubmit={leave}>
       <Button type="submit" variant="secondary">
-        Sair
+        Sair da conta
       </Button>
     </form>
   );
