@@ -131,6 +131,7 @@ Espaço em escala de 4px, `space-1` (4px) a `space-12` (48px). Margem lateral do
 | **Abas** | Hoje, Matérias, Juntos e Eu: barra embaixo no celular, menu à esquerda no computador. A atual tem ícone cheio. Só o login não tem | `nav/app-nav.tsx` |
 | **Faixa da sessão** | Acima das abas, fora do Hoje, com a matéria e o tempo da sessão aberta | `nav/session-strip.tsx` |
 | **Aviso rápido** | Acima das abas: "Desfazer" por alguns segundos, ou a falha até a pessoa fechar | `plans/study-plan.tsx` |
+| **Linha de ajuste** | Linha inteira tocável, de no mínimo 3,5 rem: nome em `body-strong`, valor à direita e seta em `primary-text`, com fio embaixo. "Sair da conta" usa o ícone de saída | `ui/setting-row.tsx` |
 | **Confirmação** | Folha embaixo no celular, centro no computador. O botão cheio é o que não perde nada | `ui/confirm-sheet.tsx` |
 | **Espera** | Os dois círculos se encontrando, um texto e o desenho da tela que vem (`shape`). Parados com `prefers-reduced-motion` | `ui/waiting.tsx` |
 

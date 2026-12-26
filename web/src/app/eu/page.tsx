@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import { PrivacyForm } from "@/components/privacy/privacy-form";
 import { DeviceState } from "@/components/push/device-state";
 import { SignOutButton } from "@/components/push/sign-out-button";
 import { IosInstallHint } from "@/components/pwa/ios-install-hint";
 import { Avatar } from "@/components/ui/avatar";
-import { ButtonLink } from "@/components/ui/button-link";
 import { Columns, Page } from "@/components/ui/page";
+import { SettingLink } from "@/components/ui/setting-row";
 import { Waiting } from "@/components/ui/waiting";
 import { assignIdentities } from "@/lib/juntos/identity";
 import { loadPrivacy } from "@/lib/privacy/load";
@@ -57,46 +56,36 @@ async function Me() {
                 Seus ajustes
               </h2>
               <ul>
-                <Setting href="/perfil" name="Perfil e foto" />
-                <Setting href="/eu/pomodoro" name="Pomodoro">
-                  {minutes.focus} e {minutes.rest} min
-                </Setting>
-                <Setting href="/notificacoes" name="Notificações deste aparelho">
-                  <DeviceState />
-                </Setting>
+                <li>
+                  <SettingLink href="/perfil" name="Perfil e foto" />
+                </li>
+                <li>
+                  <SettingLink href="/eu/pomodoro" name="Pomodoro">
+                    {minutes.focus} e {minutes.rest} min
+                  </SettingLink>
+                </li>
+                <li>
+                  <SettingLink href="/notificacoes" name="Notificações deste aparelho">
+                    <DeviceState />
+                  </SettingLink>
+                </li>
+                <li>
+                  <SignOutButton />
+                </li>
               </ul>
-              <SignOutButton />
             </section>
             <IosInstallHint />
           </>
         }
       >
-        <section aria-labelledby="visible-title" className="space-y-2">
-          <h2 id="visible-title" className="wrap-anywhere font-display text-heading">
+        <section aria-labelledby="visible-title">
+          <h2 id="visible-title" className="pb-2 wrap-anywhere font-display text-heading">
             {other ? `O que ${other.name} vê` : "O que a outra pessoa vê"}
           </h2>
           <PrivacyForm settings={privacy} only={["hide_status", "hide_hours", "hide_plan_progress"]} />
-          <ButtonLink href="/privacidade" variant="secondary">
-            Ver tudo
-          </ButtonLink>
+          <SettingLink href="/privacidade" name="Todas as opções de privacidade" />
         </section>
       </Columns>
     </>
-  );
-}
-
-function Setting({ href, name, children }: { href: string; name: string; children?: ReactNode }) {
-  return (
-    <li>
-      <Link href={href} className="group flex min-h-12 items-baseline gap-2 py-3">
-        <span className="underline-offset-4 group-hover:underline">{name}</span>
-        {children && (
-          <>
-            <span aria-hidden className="min-w-5 flex-1 border-b-2 border-dotted border-line-strong" />
-            <span className="shrink-0 text-ink-muted tabular-nums">{children}</span>
-          </>
-        )}
-      </Link>
-    </li>
   );
 }
