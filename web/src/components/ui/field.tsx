@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { useId } from "react";
 import { cn } from "@/lib/cn";
 
@@ -12,6 +12,12 @@ type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "sty
 
 type SelectFieldProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "className" | "style" | "id" | "children"> &
   Texts & { options: { id: string; name: string }[] };
+
+type TextAreaFieldProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "className" | "style" | "id" | "children"> &
+  Omit<Texts, "error"> & {
+    // o aviso do erro fica fora do campo; aqui entra só o id dele
+    errorId?: string;
+  };
 
 // Sem caixa: a linha pontilhada mostra onde escrever, fica cheia com o foco e vermelha com erro.
 function controlClasses(error?: string) {
@@ -84,6 +90,26 @@ export function SelectField({ label, hint, error, options, ...select }: SelectFi
           </option>
         ))}
       </select>
+    </Frame>
+  );
+}
+
+// Texto comprido e técnico: a única entrada com caixa, para mostrar onde o texto rola.
+export function TextAreaField({ label, hint, errorId, ...textarea }: TextAreaFieldProps) {
+  const ids = useField({ label, hint });
+  return (
+    <Frame label={label} hint={hint} ids={ids}>
+      <textarea
+        {...textarea}
+        {...ids.control}
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={[errorId, ids.control["aria-describedby"]].filter(Boolean).join(" ") || undefined}
+        className={cn(
+          "mt-2 block w-full resize-y rounded-md border-2 bg-transparent p-3 font-mono text-label font-normal wrap-anywhere text-ink",
+          "placeholder:font-sans placeholder:text-ink-muted read-only:opacity-50",
+          errorId ? "border-danger-text" : "border-line-strong focus:border-focus",
+        )}
+      />
     </Frame>
   );
 }

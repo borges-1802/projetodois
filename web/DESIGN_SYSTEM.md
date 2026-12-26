@@ -119,13 +119,15 @@ Espaço em escala de 4px, `space-1` (4px) a `space-12` (48px). Margem lateral do
 | **Juntos** | A pessoa alterna **Círculos** (os dois da marca) e **Livro** (duas páginas com as mesmas linhas de grade) | `juntos/together.tsx` |
 | **Botões** | Um cheio por tela (`primary`). `secondary`, `danger` e `nudge` são texto sublinhado, e a cor da linha diz o tipo | `ui/button.tsx` |
 | **Campos** | Sem caixa: linha pontilhada, cheia com foco, `danger-text` com erro. Número curto fica ao lado do rótulo (`inline`) | `ui/field.tsx` |
+| **Texto comprido** | A única entrada com caixa (`TextAreaField`), em fonte de código: a borda mostra onde o texto rola | `ui/field.tsx` |
+| **Plano** | Número na margem; a linha usa a cor da matéria no que já começou, fica mais grossa no que está em estudo e tracejada no opcional. O estado vai escrito em uma etiqueta. Blocos fechados, em `<details>` | `plans/plan-outline.tsx` |
 | **Escolhas** | Rádio e caixa nativos, desenhados como círculo de 1,5rem | `ui/choice.tsx` |
 | **Interruptor** | Redondo, com a palavra do estado ao lado. Na privacidade, **ligado = o outro vê**; o banco continua guardando `hide_*` | `ui/switch.tsx` |
 | **Espera** | Os dois círculos se encontrando, um texto e o espaço do conteúdo. Parados com `prefers-reduced-motion` | `ui/waiting.tsx` |
 
 Regras do Juntos:
 
-- Posição fixa: `user-one` à esquerda e `user-two` à direita, para as duas pessoas. O encontro dos círculos só acende (`primary`) com os dois estudando.
+- Posição fixa: `user-one` à esquerda e `user-two` à direita, para as duas pessoas. O encontro dos círculos só acende (`primary`) com os dois estudando. No computador, os círculos ficam no centro.
 - Indisponível mostra só o nome e "Status indisponível no momento.", sem tempo nem matéria, em contorno tracejado. O texto é o mesmo para qualquer causa: a tela nunca revela por que.
 - **Tempo de vocês** (`juntos/together-day.tsx`): um dia por vez, com o total e as sessões encerradas de cada pessoa. Quem ocultou as horas e quem não estudou têm a mesma tela, "Nada para mostrar neste dia.", sem total.
 - "Dar um toque" fica só para a outra pessoa, igual em qualquer status, com o retorno logo abaixo.
