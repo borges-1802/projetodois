@@ -114,7 +114,10 @@ describe("juntos: encontro dos círculos", () => {
   const circles = (left: TogetherSide, right: TogetherSide) => renderToStaticMarkup(h(TogetherCircles, { left, right }));
 
   it("só acende com os dois estudando", () => {
-    expect(circles(studying("user-one"), studying("user-two"))).toContain("Vocês dois estão estudando agora.");
+    const lit = circles(studying("user-one"), studying("user-two"));
+    expect(lit).toContain("Vocês dois estão estudando agora.");
+    // o roxo por último: por cima dos dois círculos
+    expect(lit).toMatch(/<circle[^>]*><\/circle><circle[^>]*><\/circle><path class="fill-primary"/);
     for (const status of ["paused", "offline", "unavailable"] as const) {
       const out = circles(studying("user-one"), { person: "user-two", name: "Bia", status });
       expect(out).not.toContain("Vocês dois");

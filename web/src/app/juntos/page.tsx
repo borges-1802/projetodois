@@ -19,7 +19,7 @@ export default function JuntosPage({ searchParams }: { searchParams: SearchParam
   return (
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-10 px-4 py-10 lg:max-w-5xl">
       <PageHeader title="Juntos" />
-      <div className="w-full max-w-lg">
+      <div className="mx-auto w-full max-w-lg">
         <Suspense fallback={<Waiting label="Carregando" />}>
           <Together />
         </Suspense>
