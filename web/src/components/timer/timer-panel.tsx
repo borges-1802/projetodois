@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { MinuteRuler, PomodoroDial } from "./faces";
 import { changeSession, savePomodoro, startSession, type TimerState } from "@/app/hoje/actions";
 import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/ui/choice";
 import { Field } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
 import { cn } from "@/lib/cn";
@@ -16,6 +18,8 @@ import { prepareSound } from "@/lib/timer/alert";
 import type { OpenSession, PomodoroMinutes, SubjectGroup } from "@/lib/timer/load";
 import { formatRemaining, pomodoroPhase } from "@/lib/timer/pomodoro";
 import { formatClock, sessionAlerts } from "@/lib/timer/time";
+
+const MINUTE = 60_000;
 
 const anchors = new Map<string, number>();
 
@@ -70,30 +74,53 @@ function useSince(serverNow: string, active: boolean): number {
   return tick.serverNow === serverNow ? tick.since : 0;
 }
 
-// Só mostra a contagem. O aviso e a pausa automática ficam em PomodoroWatcher, no layout, para valer em qualquer tela.
-function PomodoroStatus({ session, elapsed }: { session: OpenSession; elapsed: number }) {
+// O tempo na tela: régua no cronômetro livre, mostrador no pomodoro. O aviso e a pausa automática ficam em
+// PomodoroWatcher, no layout, para valer em qualquer tela.
+function Clock({ session, elapsed }: { session: OpenSession; elapsed: number }) {
   const { paused, pomodoro, serverNow } = session;
   const since = useSince(serverNow, paused && pomodoro !== null);
-  const current = pomodoro
-    ? pomodoroPhase({ ...pomodoro, paused, elapsedMs: elapsed, pausedForMs: session.pausedForMs + since })
-    : null;
+  const tone = subjectColor(session.subjectColor);
 
-  if (!current) return null;
-  const over = current.remainingMs === 0;
+  if (!pomodoro) {
+    return (
+      <div className="space-y-3">
+        <p role="timer" className={cn("text-timer-xl", paused && "text-ink-muted")}>
+          {formatClock(elapsed)}
+        </p>
+        <MinuteRuler minutes={Math.floor(elapsed / MINUTE)} tone={tone} />
+        <p className="text-caption text-ink-muted">Cada traço é um minuto.</p>
+      </div>
+    );
+  }
+
+  const { phase, remainingMs } = pomodoroPhase({ ...pomodoro, paused, elapsedMs: elapsed, pausedForMs: session.pausedForMs + since });
+  const focus = pomodoro.focusMs / MINUTE;
+  const rest = pomodoro.breakMs / MINUTE;
+  const resting = phase === "break";
+  const over = resting && remainingMs === 0;
+  const done = resting ? focus + rest - remainingMs / MINUTE : focus - remainingMs / MINUTE;
+
   return (
-    <>
-      <p className="rounded-md bg-surface-inset px-4 py-3 text-body">
-        {current.phase === "focus"
-          ? `Pomodoro: faltam ${formatRemaining(current.remainingMs)} de foco.`
-          : over
-            ? "A pausa terminou. Retome quando quiser."
-            : `Pausa: faltam ${formatRemaining(current.remainingMs)}. Ela não conta nas horas.`}
+    <div className="space-y-4 text-center">
+      <div className="mx-auto grid max-w-75 place-items-center *:col-start-1 *:row-start-1">
+        <PomodoroDial focus={focus} rest={rest} minutes={Math.floor(done)} tone={tone} />
+        <div className="space-y-2">
+          <p role="timer" className={cn("text-timer-xl", paused && !resting && "text-ink-muted")}>
+            {formatRemaining(remainingMs)}
+          </p>
+          <p className="text-caption">{resting ? "de pausa" : "de foco pela frente"}</p>
+        </div>
+      </div>
+      <p className="text-caption text-ink-muted">
+        {over
+          ? "A pausa terminou. Retome quando quiser."
+          : `Total da sessão: ${formatClock(elapsed)}.${resting ? " A pausa não conta." : ""}`}
       </p>
       {/* para o leitor de tela, só a troca de fase: a contagem mudaria a cada segundo */}
       <p role="status" className="sr-only">
-        {current.phase === "break" ? (over ? "A pausa terminou." : "Hora da pausa.") : ""}
+        {resting ? (over ? "A pausa terminou." : "Hora da pausa.") : ""}
       </p>
-    </>
+    </div>
   );
 }
 
@@ -133,7 +160,38 @@ function withSound(form: TimerForm["form"]): TimerForm["form"] {
   };
 }
 
-// Ficha do design system: cantos quase retos, borda e faixa na cor da matéria.
+const ICON = {
+  pause: "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z",
+  resume: "M8 5l11 7-11 7z",
+  stop: "M6.5 6.5h11v11h-11z",
+};
+
+// Botão redondo do pomodoro. O nome fica embaixo do ícone.
+function RoundButton({ icon, label, disabled }: { icon: keyof typeof ICON; label: string; disabled: boolean }) {
+  return (
+    <button
+      type="submit"
+      name="operation"
+      value={icon}
+      disabled={disabled}
+      className="group flex w-28 flex-col items-center gap-1.5 text-label disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      <span
+        className={cn(
+          "grid size-14 place-items-center rounded-pill transition group-hover:brightness-125",
+          icon === "stop" ? "border-2 border-line-strong" : "bg-primary text-on-primary",
+        )}
+      >
+        <svg aria-hidden viewBox="0 0 24 24" className="size-6 fill-current">
+          <path d={ICON[icon]} />
+        </svg>
+      </span>
+      {label}
+    </button>
+  );
+}
+
+// Uma linha na cor da matéria marca o que está em andamento.
 function Stopwatch({
   session,
   timer,
@@ -151,7 +209,8 @@ function Stopwatch({
     pausedForMs: session.pausedForMs,
     ageMs: session.ageMs + (elapsed - session.elapsedMs),
   });
-  const duration = (ms: number) => formatMinutes(Math.floor(ms / 60_000));
+  const stopLabel = !alerts.needsConfirmation ? "Encerrar" : paused ? "Encerrar na pausa" : "Encerrar agora";
+  const duration = (ms: number) => formatMinutes(Math.floor(ms / MINUTE));
 
   return (
     <div className="space-y-4">
@@ -165,54 +224,57 @@ function Stopwatch({
           }
         />
       )}
-      <article className="overflow-hidden rounded-xs border border-line bg-surface">
-        <div aria-hidden className={cn("h-1.5", subjectColor(session.subjectColor).fill)} />
-        <div className="space-y-5 p-5">
-          <div>
-            <p className="text-caption text-ink-muted">{session.paused ? "Em pausa" : "Estudando agora"}</p>
-            <h2 className="wrap-break-word font-display text-title-lg">{session.subjectName}</h2>
-          </div>
-          <p role="timer" className={cn("text-timer-xl", session.paused && "text-ink-muted")}>
-            {formatClock(elapsed)}
-          </p>
-          <PomodoroStatus session={session} elapsed={elapsed} />
-          <form {...withSound(form)} className="flex gap-3">
-            <input type="hidden" name="session_id" value={session.id} />
-            <Button type="submit" size="lg" name="operation" value={session.paused ? "resume" : "pause"} disabled={pending}>
-              {session.paused ? "Retomar" : "Pausar"}
-            </Button>
-            {alerts.needsConfirmation && <input type="hidden" name="confirmed" value="1" />}
-            <Button type="submit" size="lg" variant="secondary" name="operation" value="stop" disabled={pending}>
-              {!alerts.needsConfirmation ? "Encerrar" : paused ? "Encerrar na pausa" : "Encerrar agora"}
-            </Button>
-          </form>
-          <Message timer={timer} />
-          {alerts.needsConfirmation && (
-            <p className="text-caption text-ink-muted">
-              Esta sessão começou há mais de 12 h. Ao encerrar, você confirma o horário {paused ? "da pausa" : "atual"}.
-            </p>
-          )}
-          {!paused && (
-            <details key={String(alerts.longRunning)} open={alerts.longRunning}>
-              <summary className="flex min-h-11 cursor-pointer items-center text-label text-primary-text">Parei antes</summary>
-              <form {...form} className="space-y-3 pt-2">
-                <input type="hidden" name="session_id" value={session.id} />
-                <input type="hidden" name="operation" value="stop" />
-                <Field
-                  label="Quando você parou?"
-                  name="end_local"
-                  type="datetime-local"
-                  min={session.minEnd}
-                  required
-                  hint="O tempo depois desse horário não conta."
-                />
-                <Button type="submit" variant="secondary" disabled={pending}>
-                  Encerrar nesse horário
-                </Button>
-              </form>
-            </details>
-          )}
+      <article className={cn("space-y-5 border-l-[0.375rem] py-1 pl-5", subjectColor(session.subjectColor).margin)}>
+        <div>
+          <p className="text-caption text-ink-muted">{paused ? "Em pausa" : "Estudando agora"}</p>
+          <h2 className="wrap-break-word font-display text-title-lg">{session.subjectName}</h2>
         </div>
+        <Clock session={session} elapsed={elapsed} />
+        <form {...withSound(form)} className={session.pomodoro ? "flex justify-center gap-2" : "space-y-1"}>
+          <input type="hidden" name="session_id" value={session.id} />
+          {alerts.needsConfirmation && <input type="hidden" name="confirmed" value="1" />}
+          {session.pomodoro ? (
+            <>
+              <RoundButton icon={paused ? "resume" : "pause"} label={paused ? "Retomar" : "Pausar"} disabled={pending} />
+              <RoundButton icon="stop" label={stopLabel} disabled={pending} />
+            </>
+          ) : (
+            <>
+              <Button type="submit" size="lg" fullWidth name="operation" value={paused ? "resume" : "pause"} disabled={pending}>
+                {paused ? "Retomar" : "Pausar"}
+              </Button>
+              <Button type="submit" variant="secondary" name="operation" value="stop" disabled={pending}>
+                {stopLabel}
+              </Button>
+            </>
+          )}
+        </form>
+        <Message timer={timer} />
+        {alerts.needsConfirmation && (
+          <p className="text-caption text-ink-muted">
+            Esta sessão começou há mais de 12 h. Ao encerrar, você confirma o horário {paused ? "da pausa" : "atual"}.
+          </p>
+        )}
+        {!paused && (
+          <details key={String(alerts.longRunning)} open={alerts.longRunning}>
+            <summary className="flex min-h-11 cursor-pointer items-center text-label text-primary-text hover:text-ink">Parei antes</summary>
+            <form {...form} className="space-y-3 pt-2">
+              <input type="hidden" name="session_id" value={session.id} />
+              <input type="hidden" name="operation" value="stop" />
+              <Field
+                label="Quando você parou?"
+                name="end_local"
+                type="datetime-local"
+                min={session.minEnd}
+                required
+                hint="O tempo depois desse horário não conta."
+              />
+              <Button type="submit" variant="secondary" disabled={pending}>
+                Encerrar nesse horário
+              </Button>
+            </form>
+          </details>
+        )}
       </article>
     </div>
   );
@@ -233,25 +295,24 @@ function StartForm({
   return (
     <form {...withSound(form)} className="space-y-5">
       {groups.map((group) => (
-        <fieldset key={group.id} className="space-y-1">
+        <fieldset key={group.id}>
           <legend className="pb-2 text-label text-ink-muted">{group.name}</legend>
           {group.subjects.map((subject) => (
             <label
               key={subject.id}
               className={cn(
-                "flex min-h-12 cursor-pointer items-center gap-3 border-b border-l-4 border-b-line py-3 pl-4 pr-3",
-                "has-checked:bg-surface-inset has-focus-visible:outline-2 has-focus-visible:outline-focus",
+                "flex min-h-14 cursor-pointer items-center gap-3 border-l-[0.375rem] py-3 pl-4",
                 subjectColor(subject.color).margin,
               )}
             >
-              <input type="radio" className="accent-primary" name="subject_id" value={subject.id} defaultChecked={subject.id === first} required />
+              <Choice type="radio" name="subject_id" value={subject.id} defaultChecked={subject.id === first} required />
               <span className="min-w-0 wrap-break-word font-display text-heading">{subject.name}</span>
             </label>
           ))}
         </fieldset>
       ))}
       <label className="flex min-h-12 cursor-pointer items-center gap-3 text-body">
-        <input type="checkbox" className="size-5 accent-primary" name="pomodoro" value="1" />
+        <Choice type="checkbox" name="pomodoro" value="1" />
         <span>{`Pomodoro: ${minutes.focus} min de foco e ${minutes.rest} de pausa`}</span>
       </label>
       <Button type="submit" size="lg" fullWidth disabled={pending}>
@@ -266,12 +327,12 @@ function PomodoroSettings({ minutes }: { minutes: PomodoroMinutes }) {
   const settings = useFormAction(savePomodoro, TIMER_FAILURE);
   return (
     <details>
-      <summary className="flex min-h-11 cursor-pointer items-center text-label text-primary-text">
+      <summary className="flex min-h-11 cursor-pointer items-center text-label text-primary-text hover:text-ink">
         Ajustar os tempos do pomodoro
       </summary>
       <form key={`${minutes.focus}-${minutes.rest}`} {...settings.form} className="space-y-3 pt-2">
-        <Field label="Foco (minutos)" name="focus" type="number" inputMode="numeric" min={1} max={120} defaultValue={minutes.focus} required />
-        <Field label="Pausa (minutos)" name="rest" type="number" inputMode="numeric" min={1} max={60} defaultValue={minutes.rest} required />
+        <Field inline label="Foco, em minutos" name="focus" type="number" inputMode="numeric" min={1} max={120} defaultValue={minutes.focus} required />
+        <Field inline label="Pausa, em minutos" name="rest" type="number" inputMode="numeric" min={1} max={60} defaultValue={minutes.rest} required />
         <Message timer={settings} />
         <Button type="submit" variant="secondary" disabled={settings.pending}>
           Salvar tempos

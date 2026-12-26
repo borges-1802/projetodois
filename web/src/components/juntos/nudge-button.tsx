@@ -18,8 +18,8 @@ export function NudgeButton({ to }: { to: string }) {
     });
 
   return (
-    <div className="space-y-2">
-      <Button variant="secondary" fullWidth disabled={pending} onClick={nudge}>
+    <div>
+      <Button variant="nudge" disabled={pending} onClick={nudge}>
         Dar um toque
       </Button>
       {/* a região fica sempre na página, para o leitor de tela anunciar quando o texto chega */}

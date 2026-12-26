@@ -25,20 +25,20 @@ export function MuteForm({ muted }: { muted: string | null }) {
     });
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col items-start gap-1">
       {error && <Notice message={error} />}
       {muted ? (
         <>
           <p role="status" className="text-body text-ink">
             Silenciados {muted}.
           </p>
-          <Button variant="secondary" fullWidth disabled={pending} onClick={() => run(clearMute)}>
+          <Button variant="secondary" disabled={pending} onClick={() => run(clearMute)}>
             Voltar a receber
           </Button>
         </>
       ) : (
         OPTIONS.map(([option, label]) => (
-          <Button key={option} variant="secondary" fullWidth disabled={pending} onClick={() => run(() => setMute(option))}>
+          <Button key={option} variant="secondary" disabled={pending} onClick={() => run(() => setMute(option))}>
             {label}
           </Button>
         ))

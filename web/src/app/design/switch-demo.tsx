@@ -3,14 +3,16 @@
 import { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 
+const WORDS = { on: "Visível", off: "Oculto" };
+
 export function SwitchDemo() {
   const [hours, setHours] = useState(true);
   const [status, setStatus] = useState(false);
   return (
     <div className="space-y-1">
-      <Switch label="Mostrar minhas horas" checked={hours} onCheckedChange={setHours} />
-      <Switch label="Mostrar meu status" checked={status} onCheckedChange={setStatus} />
-      <Switch label="Desativado" checked={false} onCheckedChange={() => {}} disabled />
+      <Switch label="Horas" description="Suas sessões e o tempo delas." words={WORDS} checked={hours} onCheckedChange={setHours} />
+      <Switch label="Status" words={WORDS} checked={status} onCheckedChange={setStatus} />
+      <Switch label="Desativado" words={WORDS} checked={false} onCheckedChange={() => {}} disabled />
     </div>
   );
 }

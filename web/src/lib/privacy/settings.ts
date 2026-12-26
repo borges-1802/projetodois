@@ -1,37 +1,38 @@
 import { z } from "zod";
 import { danger } from "@/lib/forms/notice";
 
-// UC07 (#25): as cinco categorias de ocultação, na ordem da tela. A coluna é a mesma de privacy_settings.
+// UC07 (#25): as cinco categorias de ocultação, na ordem da tela. O banco guarda o que está oculto;
+// a tela mostra o contrário (ligado = o outro vê). A coluna é a mesma de privacy_settings.
 
 export const PRIVACY_ITEMS = [
   {
     column: "hide_hours",
-    label: "Ocultar horas",
-    effect: "Com isto ligado, o outro não vê suas sessões de estudo nem o tempo delas, inclusive as antigas.",
+    label: "Horas",
+    effect: "Suas sessões de estudo e o tempo delas, inclusive as antigas.",
     ready: true,
   },
   {
     column: "hide_status",
-    label: "Ocultar status",
-    effect: "Com isto ligado, o outro vê seu status como indisponível, sem saber o motivo.",
+    label: "Status",
+    effect: "Se você está estudando ou em pausa. Oculto, aparece como indisponível, sem o motivo.",
     ready: true,
   },
   {
     column: "hide_performance",
-    label: "Ocultar desempenho",
-    effect: "Com isto ligado, o outro não vê suas questões, acertos e simulados.",
+    label: "Desempenho",
+    effect: "Suas questões, acertos e simulados.",
     ready: false,
   },
   {
     column: "hide_mistakes",
-    label: "Ocultar caderno de erros",
-    effect: "Com isto ligado, o outro não vê os erros que você registrar.",
+    label: "Caderno de erros",
+    effect: "Os erros que você registrar.",
     ready: false,
   },
   {
     column: "hide_plan_progress",
-    label: "Ocultar progresso dos planos",
-    effect: "Com isto ligado, o outro não vê o que você concluiu nos planos de estudo.",
+    label: "Progresso dos planos",
+    effect: "O que você concluiu nos planos de estudo.",
     ready: false,
   },
 ] as const;

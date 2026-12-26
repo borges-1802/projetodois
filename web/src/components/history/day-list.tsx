@@ -1,11 +1,10 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button-link";
 import { cn } from "@/lib/cn";
 import type { DaySession } from "@/lib/history/load";
 import { addDays, formatDuration } from "@/lib/history/time";
 import { subjectColor } from "@/lib/subjects/colors";
 import { formatDateBr } from "@/lib/subjects/format";
-
-const NAV = "inline-flex min-h-11 items-center rounded-md px-3 text-label text-primary-text hover:bg-surface-inset";
 
 export function DayList({
   day,
@@ -32,13 +31,13 @@ export function DayList({
       </div>
 
       <nav aria-label="Outros dias" className="flex justify-between">
-        <Link href={href(addDays(day, -1))} className={NAV}>
+        <ButtonLink href={href(addDays(day, -1))} variant="secondary">
           Dia anterior
-        </Link>
+        </ButtonLink>
         {day < today && (
-          <Link href={href(addDays(day, 1))} className={NAV}>
+          <ButtonLink href={href(addDays(day, 1))} variant="secondary">
             Dia seguinte
-          </Link>
+          </ButtonLink>
         )}
       </nav>
 
@@ -47,29 +46,32 @@ export function DayList({
       ) : (
         <ul>
           {sessions.map((session) => (
-            <li
-              key={session.id}
-              className={cn("border-b border-line border-l-4", subjectColor(session.subjectColor).margin, session.archived && "opacity-70")}
-            >
-              <Link href={`/hoje/sessao/${session.id}`} className="flex min-h-11 items-center justify-between gap-4 py-3 pl-4 hover:bg-surface-inset">
-                <span className="min-w-0">
-                  <span className="block wrap-break-word text-body-strong">{session.subjectName}</span>
-                  <span className="block text-caption text-ink-muted">
-                    {[`${session.from} às ${session.to}`, session.edited && "editada", session.archived && "arquivada"]
-                      .filter(Boolean)
-                      .join(" · ")}
+            <li key={session.id} className={cn(session.archived && "opacity-70")}>
+              <Link href={`/hoje/sessao/${session.id}`} className="group grid grid-cols-[3.5rem_minmax(0,1fr)]">
+                <span className="pt-3.5 pr-3 text-right text-caption text-ink-muted tabular-nums">{session.from}</span>
+                <span
+                  className={cn(
+                    "flex min-h-14 items-start justify-between gap-4 border-l-[0.375rem] py-3 pl-3",
+                    subjectColor(session.subjectColor).margin,
+                  )}
+                >
+                  <span className="min-w-0">
+                    <span className="block wrap-anywhere text-body-strong underline-offset-4 group-hover:underline">{session.subjectName}</span>
+                    <span className="block text-caption text-ink-muted">
+                      {[`até ${session.to}`, session.edited && "editada", session.archived && "arquivada"].filter(Boolean).join(", ")}
+                    </span>
                   </span>
+                  <span className="shrink-0 whitespace-nowrap tabular-nums">{formatDuration(session.activeMs)}</span>
                 </span>
-                <span className="shrink-0 whitespace-nowrap text-body tabular-nums">{formatDuration(session.activeMs)}</span>
               </Link>
             </li>
           ))}
         </ul>
       )}
 
-      <Link href={href(day, !showArchived)} className={NAV}>
+      <ButtonLink href={href(day, !showArchived)} variant="secondary">
         {showArchived ? "Esconder arquivadas" : "Mostrar arquivadas"}
-      </Link>
+      </ButtonLink>
     </section>
   );
 }

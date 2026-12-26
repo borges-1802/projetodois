@@ -22,11 +22,11 @@ export function ArchiveForm({ kind, id, archived }: { kind: keyof typeof KIND; i
   }, FAILURE);
 
   return (
-    <form {...form} className="space-y-2">
+    <form {...form} className="space-y-1">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="archived" value={archived ? "0" : "1"} />
       {state && <Notice message={state} />}
-      <Button type="submit" variant="secondary" fullWidth disabled={pending}>
+      <Button type="submit" variant={archived ? "secondary" : "danger"} disabled={pending}>
         {`${archived ? "Desarquivar" : "Arquivar"} ${noun}`}
       </Button>
       <p className="text-caption text-ink-muted">{note}</p>

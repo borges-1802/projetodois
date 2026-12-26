@@ -5,6 +5,7 @@ import { isSubscribed, removeSubscription, saveSubscription, sendTestNotificatio
 import { IosInstallHint } from "@/components/pwa/ios-install-hint";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
+import { Waiting } from "@/components/ui/waiting";
 import { danger, success, warning, type NoticeMessage } from "@/lib/forms/notice";
 import { currentSubscription, pushSupported, subscribeDevice } from "@/lib/push/client";
 
@@ -77,7 +78,7 @@ export function NotificationsForm({ publicKey }: { publicKey: string }) {
   return (
     <div className="space-y-4">
       {message && <Notice message={message} />}
-      {state === "loading" && <div className="h-12 animate-pulse rounded-md bg-surface" />}
+      {state === "loading" && <Waiting label="Conferindo este aparelho" rows={0} />}
       {state === "unsupported" && (
         <>
           <p className="text-body text-ink-muted">
@@ -95,11 +96,11 @@ export function NotificationsForm({ publicKey }: { publicKey: string }) {
         </Button>
       )}
       {state === "on" && (
-        <div className="space-y-3">
+        <div className="space-y-1">
           <Button size="lg" fullWidth disabled={pending} onClick={test}>
             Enviar um teste
           </Button>
-          <Button variant="secondary" fullWidth disabled={pending} onClick={disable}>
+          <Button variant="secondary" disabled={pending} onClick={disable}>
             Desativar neste aparelho
           </Button>
         </div>

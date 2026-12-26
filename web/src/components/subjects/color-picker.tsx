@@ -13,9 +13,9 @@ export function ColorPicker({ name, defaultValue, error }: { name: string; defau
             <input type="radio" name={name} value={color.hex} defaultChecked={color.hex === defaultValue} className="peer sr-only" />
             <span
               className={cn(
-                "block size-11 rounded-pill border-2 border-transparent",
+                "block size-11 rounded-pill",
                 color.fill,
-                "peer-checked:border-ink peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus",
+                "peer-checked:border-4 peer-checked:border-surface-page peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus",
               )}
             />
             <span className="sr-only">{color.label}</span>

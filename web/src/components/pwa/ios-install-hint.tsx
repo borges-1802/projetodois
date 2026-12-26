@@ -17,7 +17,7 @@ export function IosInstallHint() {
   if (!visible) return null;
 
   return (
-    <section aria-labelledby="install-title" className="space-y-2 rounded-md border border-line bg-surface p-4">
+    <section aria-labelledby="install-title" className="space-y-2 border-l-[0.375rem] border-l-line-strong pl-4">
       <h2 id="install-title" className="text-body-strong">
         Instale no seu iPhone
       </h2>

@@ -1,23 +1,31 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { DayFailure } from "@/components/juntos/day-failure";
 import { LiveSides } from "@/components/juntos/live-sides";
+import { TogetherDay } from "@/components/juntos/together-day";
+import { PageHeader } from "@/components/ui/page-header";
+import { Waiting } from "@/components/ui/waiting";
 import { loadTogether } from "@/lib/juntos/load";
+import { loadTogetherDay } from "@/lib/juntos/load-day";
+import { readView } from "@/lib/views";
 
 export const metadata: Metadata = { title: "Juntos" };
 
-export default function JuntosPage() {
+type SearchParams = Promise<{ dia?: string }>;
+
+export default function JuntosPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-6 px-4 py-10">
-      <header className="flex items-center justify-between">
-        <h1 className="font-display text-title">Juntos</h1>
-        <Link href="/" className="inline-flex min-h-11 items-center rounded-md px-3 text-label text-ink-muted hover:bg-surface-inset">
-          Início
-        </Link>
-      </header>
-      <Suspense fallback={<div className="h-72 animate-pulse rounded-xl bg-surface" />}>
-        <Together />
+    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-10 px-4 py-10 lg:max-w-5xl">
+      <PageHeader title="Juntos" />
+      <div className="w-full max-w-lg">
+        <Suspense fallback={<Waiting label="Carregando" />}>
+          <Together />
+        </Suspense>
+      </div>
+      <Suspense fallback={<Waiting label="Carregando o tempo de vocês" />}>
+        <Day searchParams={searchParams} />
       </Suspense>
     </main>
   );
@@ -27,5 +35,12 @@ async function Together() {
   const together = await loadTogether();
   if (!together) redirect("/login");
 
-  return <LiveSides {...together} />;
+  const view = readView((await cookies()).get("ver-juntos")?.value);
+  return <LiveSides {...together} view={view} />;
+}
+
+async function Day({ searchParams }: { searchParams: SearchParams }) {
+  const { dia } = await searchParams;
+  const day = await loadTogetherDay(dia);
+  return day ? <TogetherDay {...day} /> : <DayFailure />;
 }

@@ -51,11 +51,11 @@ O teste `tests/design-tokens.test.ts` lê o `globals.css` e falha se um par de c
 
 ### Regras de uso
 
-- **`primary` é ação** (roxo) e **`accent` é afeto** (rosa). A pessoa 1 (azul, `user-one`) e a pessoa 2 (rosa, `user-two`) são **identidade**, separada do afeto: um toque usa `accent`, nunca a cor de quem enviou. Hoje o botão "Dar um toque" é `secondary`; o uso de `accent` no toque ainda não foi aplicado.
+- **`primary` é ação** (roxo) e **`accent` é afeto** (rosa). A pessoa 1 (azul, `user-one`) e a pessoa 2 (rosa, `user-two`) são **identidade**, separada do afeto: um toque usa `accent`, nunca a cor de quem enviou. O botão "Dar um toque" usa a linha `accent` (variante `nudge`).
 - **Texto colorido** usa só `primary-text`, `accent-text`, `user-one-text` e `user-two-text`. Nunca `primary`, `accent`, `user-one` ou `user-two` como cor de texto.
 - **Contorno, ícone e controle roxo** usam `primary-text`. O `primary` cheio sobre `surface` dá 2,93:1 (abaixo de 3:1); ele serve de **fundo de botão** com `on-primary` por cima (5,7:1).
-- **Cor nunca é o único sinal.** `user-one` e `user-two` têm luminância parecida e o roxo fica entre os dois: sempre junto da inicial do nome no avatar e de posição fixa no cartão do Juntos.
-- **Cor de matéria** é para ponto, barra e anel. O nome da matéria continua em `ink`.
+- **Cor nunca é o único sinal.** `user-one` e `user-two` têm luminância parecida e o roxo fica entre os dois: sempre junto da inicial (ou da foto), do nome e da posição fixa no Juntos.
+- **Cor de matéria** é para margem, traço, marca-texto (38% de opacidade) e ponto. O nome da matéria continua em `ink`.
 - **Cores saturadas em área pequena** (anel, ponto, botão). Áreas maiores usam os `*-tint`.
 - **Elevação por luminosidade**, sem sombra: quanto mais alto o elemento, mais claro o fundo (`surface-page` → `surface` → `surface-inset`). Bordas discretas com `line`; `line` é decorativa, e campo de formulário usa `line-strong` (3:1).
 - Texto principal em `ink` (nunca branco puro no corpo).
@@ -102,21 +102,35 @@ Títulos em **Sora** (`font-display`), todo o resto em **DM Sans**. As duas são
 | `radius-lg` | 16px | folhas e superfícies grandes (não há cartão com borda: ver "Superfícies e listas") |
 | `radius-xl` | 24px | destaque e folha inferior |
 | `radius-hero` | 32px | aberturas |
-| `radius-pill` | 9999px | chips e pílulas |
+| `radius-pill` | 9999px | avatares, escolhas e interruptores |
 
-Espaço em escala de 4px, `space-1` (4px) a `space-12` (48px). Margem lateral do celular `space-4`; padding de ficha `space-5`.
+Espaço em escala de 4px, `space-1` (4px) a `space-12` (48px). Margem lateral do celular `space-4`; recuo do cronômetro `space-5`.
 
-## Superfícies e listas
+## Componentes
 
-**Não há cartão genérico** (caixa com borda fina e canto arredondado): ficou com cara de app gerado. Três padrões no lugar, com protótipos em `/design` (só em desenvolvimento, `src/app/design/prototypes.tsx`). O Dois lados já é componente real, `src/components/juntos/two-sides.tsx`, usado em `/juntos`:
+**Não há cartão genérico** (caixa com borda fina e canto arredondado). O conteúdo se organiza por margem, linha e tipografia. Medidas novas sempre em `rem`.
 
-| Padrão | Para quê | Como é |
+| Onde | Como é | Código |
 | --- | --- | --- |
-| **Caderno** | Listas de matérias (#29) e de sessões (#41) | Sem caixa. Margem vertical de 4px na cor da matéria, filete `line` embaixo, nome em Sora (até 2 linhas), tempo à direita com `tabular-nums` e barra fina de progresso. A barra usa classes de largura, nunca `style` inline |
-| **Dois lados** | Aba Juntos (#45) | Tela dividida em duas metades, uma por pessoa, cada uma com o tint da identidade (`user-one-tint`, `user-two-tint`). Cronômetro em `timer-xl`, matéria em `caption`, `StatusPill` com `onTint`. Se o status não está disponível, só nome e "Indisponível", com o texto "Status indisponível no momento.", sem tempo nem matéria, e com o botão de toque. O botão "Dar um toque" (#57) fica só no cartão da outra pessoa, igual em qualquer status, e o retorno aparece logo abaixo dele. O texto de indisponível é o mesmo para qualquer causa (ocultou, sem conexão ou outro motivo): a tela nunca revela por que o status não aparece |
-| **Ficha** | Cronômetro e destaques (Hoje, #35) | Cantos quase retos, borda `line`, faixa de 6px na cor da matéria no topo, título em Sora e cronômetro grande |
+| **Cronômetro** | Margem na cor da matéria, tempo em `timer-xl` e régua de 60 traços, um por minuto da hora atual | `timer/faces.tsx` |
+| **Pomodoro** | Mostrador redondo: um traço por minuto de foco e de pausa (a pausa em `success-text`). Botões redondos com o nome embaixo | `timer/faces.tsx` |
+| **Sessões do dia** | Hora na margem, linha na cor da matéria, tempo à direita | `history/day-list.tsx` |
+| **Matérias** | A pessoa alterna **Margem** (meta à esquerda da linha colorida) e **Índice** (nome com marca-texto, pontilhado e meta à direita) | `subjects/subject-list.tsx` |
+| **Juntos** | A pessoa alterna **Círculos** (os dois da marca) e **Livro** (duas páginas com as mesmas linhas de grade) | `juntos/together.tsx` |
+| **Botões** | Um cheio por tela (`primary`). `secondary`, `danger` e `nudge` são texto sublinhado, e a cor da linha diz o tipo | `ui/button.tsx` |
+| **Campos** | Sem caixa: linha pontilhada, cheia com foco, `danger-text` com erro. Número curto fica ao lado do rótulo (`inline`) | `ui/field.tsx` |
+| **Escolhas** | Rádio e caixa nativos, desenhados como círculo de 1,5rem | `ui/choice.tsx` |
+| **Interruptor** | Redondo, com a palavra do estado ao lado. Na privacidade, **ligado = o outro vê**; o banco continua guardando `hide_*` | `ui/switch.tsx` |
+| **Espera** | Os dois círculos se encontrando, um texto e o espaço do conteúdo. Parados com `prefers-reduced-motion` | `ui/waiting.tsx` |
 
-Regras: elevação por luminosidade (`surface-page` → `surface` → `surface-inset`); `ink` e `ink-muted` já têm 4,5:1 sobre os tints de identidade (o teste confere); listas de interruptores ficam sem fundo; `StatusPill` sobre tint usa `onTint` (fundo da página). Protótipos são só direção: o layout real se confirma com as telas e nomes reais.
+Regras do Juntos:
+
+- Posição fixa: `user-one` à esquerda e `user-two` à direita, para as duas pessoas. O encontro dos círculos só acende (`primary`) com os dois estudando.
+- Indisponível mostra só o nome e "Status indisponível no momento.", sem tempo nem matéria, em contorno tracejado. O texto é o mesmo para qualquer causa: a tela nunca revela por que.
+- **Tempo de vocês** (`juntos/together-day.tsx`): um dia por vez, com o total e as sessões encerradas de cada pessoa. Quem ocultou as horas e quem não estudou têm a mesma tela, "Nada para mostrar neste dia.", sem total.
+- "Dar um toque" fica só para a outra pessoa, igual em qualquer status, com o retorno logo abaixo.
+
+A escolha de visual (Matérias e Juntos) fica em um cookie do aparelho (`src/lib/views.ts`), sem banco: o servidor já desenha o certo. Qualquer valor desconhecido cai no primeiro desenho.
 
 ## Avisos
 
@@ -129,7 +143,7 @@ Um componente só, `src/components/ui/notice.tsx`: ícone à esquerda, o que hou
 | `success` | Deu certo | `notice-success` | Círculo com visto |
 
 - A mensagem nasce com o tom, por `danger()`, `warning()` ou `success()` de `src/lib/forms/notice.ts`. A tela só mostra.
-- Título sem ponto final. Cada linha cabe em uma linha em um celular de 22,5 rem de largura (360 px), inclusive dentro da ficha.
+- Título sem ponto final. Cada linha cabe em uma linha em um celular de 22,5 rem de largura (360 px), inclusive dentro do cronômetro.
 - Erro de um campo fica embaixo do campo, em `caption`, sem esta caixa.
 
 ## Símbolo
