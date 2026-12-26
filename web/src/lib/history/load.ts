@@ -3,7 +3,7 @@ import "server-only";
 import { loadMine } from "@/lib/subjects/load";
 import { todayIn } from "@/lib/subjects/format";
 import { toLocalInput } from "@/lib/timer/time";
-import { dayRange, formatTime, isDay, pauseMinutes } from "./time";
+import { dayRange, formatDuration, formatTime, isDay, pauseMinutes, shortDay } from "./time";
 
 const COLUMNS = "id, subject_id, started_at, ended_at, active_ms, edited_at, archived_at";
 
@@ -97,4 +97,29 @@ export async function loadSession(id: string) {
     archived: row.archived_at !== null,
     options,
   };
+}
+
+export type RecentSession = { id: string; day: string; from: string; to: string; duration: string };
+
+// As últimas sessões encerradas de uma matéria da própria pessoa.
+export async function loadRecentOf(subjectId: string, limit = 5): Promise<RecentSession[]> {
+  const { supabase, userId, timezone } = await loadMine();
+  const { data, error } = await supabase
+    .from("study_sessions")
+    .select("id, started_at, ended_at, active_ms")
+    .eq("user_id", userId)
+    .eq("subject_id", subjectId)
+    .not("ended_at", "is", null)
+    .is("archived_at", null)
+    .order("started_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error("Não foi possível carregar as sessões.");
+  const today = todayIn(timezone);
+  return data.map((row) => ({
+    id: row.id,
+    day: shortDay(toLocalInput(Date.parse(row.started_at), timezone).slice(0, 10), today),
+    from: formatTime(row.started_at, timezone),
+    to: formatTime(row.ended_at, timezone),
+    duration: formatDuration(Number(row.active_ms)),
+  }));
 }

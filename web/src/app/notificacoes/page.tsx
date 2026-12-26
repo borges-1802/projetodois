@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MuteForm } from "@/components/push/mute-form";
 import { NotificationsForm } from "@/components/push/notifications-form";
+import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Waiting } from "@/components/ui/waiting";
 import { describeMute, isMuted } from "@/lib/nudges/mute";
@@ -12,23 +13,23 @@ export const metadata: Metadata = { title: "Notificações" };
 
 export default function NotificationsPage() {
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-8 px-4 py-10">
-      <PageHeader title="Notificações" />
+    <Page>
+      <PageHeader title="Notificações" back={{ href: "/eu", label: "Eu" }} />
       <section className="space-y-3">
         <h2 className="font-display text-heading">Neste aparelho</h2>
         <p className="text-body text-ink-muted">Em cada celular ou computador, ative separadamente.</p>
-        <Suspense fallback={<Waiting label="Carregando" rows={0} />}>
+        <Suspense fallback={<Waiting label="Carregando" shape="none" />}>
           <Device />
         </Suspense>
       </section>
       <section className="space-y-3">
         <h2 className="font-display text-heading">Silenciar toques</h2>
         <p className="text-body text-ink-muted">Vale para todos os seus aparelhos. Quem toca não fica sabendo.</p>
-        <Suspense fallback={<Waiting label="Carregando" rows={0} />}>
+        <Suspense fallback={<Waiting label="Carregando" shape="none" />}>
           <Mute />
         </Suspense>
       </section>
-    </main>
+    </Page>
   );
 }
 

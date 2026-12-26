@@ -92,6 +92,7 @@ Títulos em **Sora** (`font-display`), todo o resto em **DM Sans**. As duas são
 - Corpo nunca abaixo de 15px; legenda nunca abaixo de 13px.
 - Cronômetros (`text-timer-xl`, `text-timer`) sempre com `font-variant-numeric: tabular-nums`.
 - Campos (`input`, `select`, `textarea`) com 16px: o iOS dá zoom abaixo disso.
+- O Hoje abre com "Olá, nome" em `title-lg`, com o logo acima no celular (no computador ele já está no menu); as outras telas usam `title`.
 - Uso: `font-display text-title-lg` para um título; `text-body`, `text-caption` e `text-label` para o resto.
 
 ## Cantos e espaço
@@ -120,10 +121,18 @@ Espaço em escala de 4px, `space-1` (4px) a `space-12` (48px). Margem lateral do
 | **Botões** | Um cheio por tela (`primary`). `secondary`, `danger` e `nudge` são texto sublinhado, e a cor da linha diz o tipo | `ui/button.tsx` |
 | **Campos** | Sem caixa: linha pontilhada, cheia com foco, `danger-text` com erro. Número curto fica ao lado do rótulo (`inline`) | `ui/field.tsx` |
 | **Texto comprido** | A única entrada com caixa (`TextAreaField`), em fonte de código: a borda mostra onde o texto rola | `ui/field.tsx` |
-| **Plano** | Número na margem; a linha usa a cor da matéria no que já começou, fica mais grossa no que está em estudo e tracejada no opcional. O estado vai escrito em uma etiqueta. Blocos fechados, em `<details>` | `plans/plan-outline.tsx` |
+| **Plano** | Número do bloco na margem; sub-bloco inteiro (número e texto) um recuo para dentro, embaixo do título do bloco; a linha usa a cor da matéria no que já começou, fica mais grossa no que está em estudo e tracejada no opcional. O estado vai escrito em uma etiqueta. Blocos fechados, em `<details>` | `plans/plan-outline.tsx` |
+| **Progresso do plano** | Um traço por item, agrupados por bloco; o concluído é mais alto e na cor da matéria. O número vem escrito | `plans/plan-progress.tsx` |
+| **Anotação** | Campo que salva sozinho, com "Salvando", "Salvo" ou "Não salvo" ao lado do título. Com fórmula, mostra "Como aparece" | `plans/note-editor.tsx` |
+| **Fórmulas** | `$...$` e `$$...$$` viram MathML. Sem HTML do texto e sem estilo inline; fórmula larga rola no próprio texto | `ui/rich-text.tsx` |
 | **Escolhas** | Rádio e caixa nativos, desenhados como círculo de 1,5rem | `ui/choice.tsx` |
 | **Interruptor** | Redondo, com a palavra do estado ao lado. Na privacidade, **ligado = o outro vê**; o banco continua guardando `hide_*` | `ui/switch.tsx` |
-| **Espera** | Os dois círculos se encontrando, um texto e o espaço do conteúdo. Parados com `prefers-reduced-motion` | `ui/waiting.tsx` |
+| **Página** | `Page` dá a largura e as margens; `Columns` põe o conteúdo secundário ao lado no computador e embaixo no celular | `ui/page.tsx` |
+| **Abas** | Hoje, Matérias, Juntos e Eu: barra embaixo no celular, menu à esquerda no computador. A atual tem ícone cheio. Só o login não tem | `nav/app-nav.tsx` |
+| **Faixa da sessão** | Acima das abas, fora do Hoje, com a matéria e o tempo da sessão aberta | `nav/session-strip.tsx` |
+| **Aviso rápido** | Acima das abas: "Desfazer" por alguns segundos, ou a falha até a pessoa fechar | `plans/study-plan.tsx` |
+| **Confirmação** | Folha embaixo no celular, centro no computador. O botão cheio é o que não perde nada | `ui/confirm-sheet.tsx` |
+| **Espera** | Os dois círculos se encontrando, um texto e o desenho da tela que vem (`shape`). Parados com `prefers-reduced-motion` | `ui/waiting.tsx` |
 
 Regras do Juntos:
 

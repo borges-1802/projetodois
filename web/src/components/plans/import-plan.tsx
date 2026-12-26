@@ -116,7 +116,7 @@ export function ImportPlan({ subject }: { subject: { id: string; name: string; c
     const locked = pending || failure === NOT_DUPLICATED;
     return (
       <>
-        <PageHeader title="Conferir plano" href={back} link="Cancelar" titleRef={titleRef} />
+        <PageHeader title="Conferir plano" side={{ href: back, label: "Cancelar" }} titleRef={titleRef} />
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-12">
           <div className="min-w-0 space-y-4">
             <div>
@@ -141,7 +141,7 @@ export function ImportPlan({ subject }: { subject: { id: string; name: string; c
           <div className="sticky bottom-0 -mx-4 -mb-10 space-y-3 border-t border-line bg-surface-page px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:top-10 lg:bottom-auto lg:m-0 lg:border-0 lg:p-0">
             {failure && !pending && <Notice message={failure} />}
             {pending ? (
-              <Waiting label="Importando o plano" rows={0} />
+              <Waiting label="Importando o plano" shape="none" />
             ) : (
               !failure && <p className="text-caption text-ink-muted wrap-anywhere">Em {subject.name}. Ainda não foi salvo.</p>
             )}
@@ -161,7 +161,7 @@ export function ImportPlan({ subject }: { subject: { id: string; name: string; c
 
   return (
     <>
-      <PageHeader title="Importar plano" href={back} link="Cancelar" titleRef={titleRef} />
+      <PageHeader title="Importar plano" side={{ href: back, label: "Cancelar" }} titleRef={titleRef} />
       <p className="-mt-4 text-ink-muted wrap-anywhere">Em {subject.name}. Nada é salvo antes de você conferir.</p>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-12">
         <div ref={editRef} className="min-w-0 space-y-4">
@@ -208,7 +208,7 @@ export function ImportPlan({ subject }: { subject: { id: string; name: string; c
               </label>
             ))}
           </fieldset>
-          {pending && <Waiting label="Conferindo o plano" rows={0} />}
+          {pending && <Waiting label="Conferindo o plano" shape="none" />}
           <Button size="lg" fullWidth disabled={pending} onClick={check}>
             Conferir plano
           </Button>

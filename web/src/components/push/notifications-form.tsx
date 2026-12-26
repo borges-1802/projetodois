@@ -78,7 +78,7 @@ export function NotificationsForm({ publicKey }: { publicKey: string }) {
   return (
     <div className="space-y-4">
       {message && <Notice message={message} />}
-      {state === "loading" && <Waiting label="Conferindo este aparelho" rows={0} />}
+      {state === "loading" && <Waiting label="Conferindo este aparelho" shape="none" />}
       {state === "unsupported" && (
         <>
           <p className="text-body text-ink-muted">

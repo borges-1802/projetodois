@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { loadPomodoroWatch } from "@/lib/timer/load";
+import { loadOpenStrip } from "@/lib/timer/load";
 
 // UC26: o que o aviso em qualquer tela recebe. Banco de mentira.
 
@@ -12,9 +12,8 @@ vi.mock("@/lib/supabase/server", () => ({
     const query = {
       select: () => query,
       is: () => query,
-      not: () => query,
       maybeSingle: async () => ({
-        data: { id: "s", last_resumed_at: state.resumedAt, active_ms: 0, paused_at: null, focus_ms: 1_500_000, break_ms: 300_000 },
+        data: { id: "s", last_resumed_at: state.resumedAt, active_ms: 0, paused_at: null, focus_ms: 1_500_000, break_ms: 300_000, subjects: { name: "Física", color: "#7dd3fc" } },
         error: null,
       }),
     };
@@ -25,14 +24,17 @@ vi.mock("@/lib/supabase/server", () => ({
 describe("UC26: aviso do pomodoro em qualquer tela", () => {
   it("diz quanto falta para o fim do bloco", async () => {
     state.resumedAt = "2027-03-01T10:00:00.000Z";
-    expect(await loadPomodoroWatch()).toMatchObject({ phase: "focus", paused: false, remainingMs: 15 * 60_000 });
+    const { session, watch } = await loadOpenStrip();
+    expect(watch).toMatchObject({ phase: "focus", paused: false, remainingMs: 15 * 60_000 });
+    // a faixa das abas usa a mesma leitura
+    expect(session).toMatchObject({ subjectName: "Física", elapsedMs: 10 * 60_000, pomodoro: { targetMs: 25 * 60_000 } });
   });
 
   it("retomar em outro aparelho conta como outro intervalo, para o aviso e a pausa valerem de novo", async () => {
     state.resumedAt = "2027-03-01T10:00:00.000Z";
-    const before = await loadPomodoroWatch();
+    const before = (await loadOpenStrip()).watch;
     state.resumedAt = "2027-03-01T10:05:00.000Z";
-    const after = await loadPomodoroWatch();
+    const after = (await loadOpenStrip()).watch;
     expect(after?.block).not.toBe(before?.block);
   });
 });

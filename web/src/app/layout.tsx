@@ -2,8 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { DM_Sans, Sora } from "next/font/google";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { AppNav } from "@/components/nav/app-nav";
+import { AppShell } from "@/components/nav/app-shell";
 import { RegisterServiceWorker } from "@/components/pwa/register-sw";
-import { PomodoroAlerts } from "@/components/timer/pomodoro-alerts";
 import "./globals.css";
 
 const sora = Sora({
@@ -31,12 +32,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   await connection();
   return (
     <html lang="pt-BR" className={`${sora.variable} ${dmSans.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">
+      <body className="flex min-h-full flex-col lg:flex-row">
+        <Suspense fallback={<AppNav session={null} />}>
+          <AppShell />
+        </Suspense>
         {children}
         <RegisterServiceWorker />
-        <Suspense fallback={null}>
-          <PomodoroAlerts />
-        </Suspense>
       </body>
     </html>
   );

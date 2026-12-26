@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { DayFailure } from "@/components/juntos/day-failure";
 import { LiveSides } from "@/components/juntos/live-sides";
 import { TogetherDay } from "@/components/juntos/together-day";
+import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Waiting } from "@/components/ui/waiting";
 import { loadTogether } from "@/lib/juntos/load";
@@ -17,17 +18,17 @@ type SearchParams = Promise<{ dia?: string }>;
 
 export default function JuntosPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-10 px-4 py-10 lg:max-w-5xl">
+    <Page wide>
       <PageHeader title="Juntos" />
       <div className="mx-auto w-full max-w-lg">
-        <Suspense fallback={<Waiting label="Carregando" />}>
+        <Suspense fallback={<Waiting label="Carregando" shape="together" />}>
           <Together />
         </Suspense>
       </div>
-      <Suspense fallback={<Waiting label="Carregando o tempo de vocês" />}>
+      <Suspense fallback={<Waiting label="Carregando o tempo de vocês" shape="sessions" />}>
         <Day searchParams={searchParams} />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 

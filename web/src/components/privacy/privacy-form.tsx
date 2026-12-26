@@ -8,7 +8,9 @@ import { guard } from "@/lib/forms/guard";
 import type { NoticeMessage } from "@/lib/forms/notice";
 import { PRIVACY_ITEMS, PRIVACY_NO_ANSWER, type PrivacyColumn, type PrivacySettings } from "@/lib/privacy/settings";
 
-export function PrivacyForm({ settings }: { settings: PrivacySettings }) {
+// "only" mostra algumas escolhas, na ordem pedida; sem ele, todas.
+export function PrivacyForm({ settings, only }: { settings: PrivacySettings; only?: PrivacyColumn[] }) {
+  const items = only ? only.flatMap((column) => PRIVACY_ITEMS.filter((item) => item.column === column)) : PRIVACY_ITEMS;
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<NoticeMessage | null>(null);
   // mostra a escolha na hora; se o servidor recusar, volta sozinho para o que está gravado
@@ -29,7 +31,7 @@ export function PrivacyForm({ settings }: { settings: PrivacySettings }) {
     <div className="space-y-4">
       {error && <Notice message={error} />}
       <ul>
-        {PRIVACY_ITEMS.map((item) => (
+        {items.map((item) => (
           <li key={item.column} className="border-b border-line py-2">
             <Switch
               label={item.label}
