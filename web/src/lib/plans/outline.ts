@@ -4,15 +4,27 @@ import { formatMinutes } from "@/lib/subjects/format";
 
 export type Status = "pending" | "studying" | "done";
 
+export type Note = { body: string; version: string };
+
 export type Item = {
+  id?: string;
   code?: string | null;
   title: string;
+  details?: string | null;
+  priority?: "max" | "high" | "normal" | null;
   estimated_minutes?: number | null;
   optional?: boolean;
   status?: Status;
+  note?: Note | null;
 };
 
-export type Block = Omit<Item, "optional"> & { section?: string | null; counts_progress?: boolean; subblocks?: Item[] };
+export type Block = Omit<Item, "optional" | "details"> & {
+  section?: string | null;
+  materials?: string | null;
+  notes?: string | null;
+  counts_progress?: boolean;
+  subblocks?: Item[];
+};
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -51,9 +63,46 @@ export function progressText(blocks: Block[]): string | null {
 }
 
 // A mesma regra do banco: opcional só conta quando o bloco não tem nenhum obrigatório.
+function counted(block: Block): Item[] {
+  const items = itemsOf(block);
+  const required = items.filter((item) => !item.optional);
+  return required.length ? required : items;
+}
+
 export function blockStatus(block: Block): Status {
   if (!block.subblocks?.length) return block.status ?? "pending";
-  const required = block.subblocks.filter((item) => !item.optional);
-  if ((required.length ? required : block.subblocks).every((item) => item.status === "done")) return "done";
+  if (counted(block).every((item) => item.status === "done")) return "done";
   return block.subblocks.some((item) => item.status && item.status !== "pending") ? "studying" : "pending";
+}
+
+const doneIn = (items: Item[]) => items.filter((item) => item.status === "done").length;
+
+// "4 de 10 itens, 1 opcional". Sem itens, nulo.
+export function blockCount(block: Block): string | null {
+  if (!block.subblocks?.length) return null;
+  const items = counted(block);
+  const extra = block.subblocks.length - items.length;
+  return [`${doneIn(items)} de ${count(items.length, "item", "itens")}`, extra && count(extra, "opcional", "opcionais")].filter(Boolean).join(", ");
+}
+
+export type Progress = { done: number; total: number; blocks: { done: number; total: number }[]; summary: string };
+
+// O avanço do plano, como plan_progress() no banco: sem os opcionais e sem os blocos de apoio. Nulo = nada para contar.
+export function progressOf(plan: Block[]): Progress | null {
+  const main = plan.filter((block) => block.counts_progress !== false);
+  if (main.length === 0) return null;
+  const blocks = main.map((block) => ({ done: doneIn(counted(block)), total: counted(block).length }));
+  const states = main.map(blockStatus);
+  const [done, studying, pending] = (["done", "studying", "pending"] as const).map((status) => states.filter((s) => s === status).length);
+  const parts = [
+    done && count(done, "bloco concluído", "blocos concluídos"),
+    studying && (done ? `${studying} em estudo` : `${count(studying, "bloco", "blocos")} em estudo`),
+    pending && (done || studying ? `${pending} pela frente` : `${count(pending, "bloco", "blocos")} pela frente`),
+  ].filter(Boolean);
+  return {
+    done: blocks.reduce((sum, block) => sum + block.done, 0),
+    total: blocks.reduce((sum, block) => sum + block.total, 0),
+    blocks,
+    summary: `${parts.join(", ").replace(/, ([^,]*)$/, " e $1")}.`,
+  };
 }

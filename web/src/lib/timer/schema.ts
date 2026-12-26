@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ACTION_FAILED, warning, type NoticeMessage } from "@/lib/forms/notice";
+import { ACTION_FAILED, success, warning, type NoticeMessage } from "@/lib/forms/notice";
 
 export const startSchema = z.object({ subject_id: z.uuid(), pomodoro: z.enum(["1"]).nullable().default(null) });
 
@@ -12,6 +12,7 @@ export const pomodoroSchema = z.object({
 });
 
 export const INVALID_POMODORO = warning("Confira os minutos", "Foco de 1 a 120 e pausa de 1 a 60.");
+export const POMODORO_SAVED = success("Tempos salvos", "Valem a partir da próxima sessão.");
 
 export const transitionSchema = z.object({
   session_id: z.uuid(),

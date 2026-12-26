@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PhotoForm, ProfileForm } from "@/components/profile/profile-forms";
-import { ButtonLink } from "@/components/ui/button-link";
+import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Waiting } from "@/components/ui/waiting";
 import { photoUrls } from "@/lib/profile/photo";
@@ -11,15 +11,12 @@ export const metadata: Metadata = { title: "Perfil" };
 
 export default function ProfilePage() {
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-8 px-4 py-10">
-      <PageHeader title="Perfil" />
+    <Page>
+      <PageHeader title="Perfil" back={{ href: "/eu", label: "Eu" }} />
       <Suspense fallback={<Waiting label="Carregando" />}>
         <Profile />
       </Suspense>
-      <ButtonLink href="/notificacoes" variant="secondary">
-        Notificações
-      </ButtonLink>
-    </main>
+    </Page>
   );
 }
 

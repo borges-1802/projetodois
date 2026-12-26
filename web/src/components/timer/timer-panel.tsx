@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { MinuteRuler, PomodoroDial } from "./faces";
+import { useElapsed, useSince } from "./use-elapsed";
 import { changeSession, savePomodoro, startSession, type TimerState } from "@/app/hoje/actions";
 import { Button } from "@/components/ui/button";
 import { Choice } from "@/components/ui/choice";
@@ -15,64 +15,11 @@ import { useFormAction } from "@/lib/forms/use-form-action";
 import { subjectColor } from "@/lib/subjects/colors";
 import { formatMinutes } from "@/lib/subjects/format";
 import { prepareSound } from "@/lib/timer/alert";
-import type { OpenSession, PomodoroMinutes, SubjectGroup } from "@/lib/timer/load";
+import type { LastStudied, OpenSession, PomodoroMinutes, SubjectGroup } from "@/lib/timer/load";
 import { formatRemaining, pomodoroPhase } from "@/lib/timer/pomodoro";
 import { formatClock, sessionAlerts } from "@/lib/timer/time";
 
 const MINUTE = 60_000;
-
-const anchors = new Map<string, number>();
-
-function anchorOf(serverNow: string): number {
-  let anchor = anchors.get(serverNow);
-  if (anchor === undefined) {
-    anchor = performance.now();
-    anchors.clear();
-    anchors.set(serverNow, anchor);
-  }
-  return anchor;
-}
-
-// Conta a partir do que o servidor calculou. Nada é gravado enquanto conta.
-function useElapsed(session: OpenSession): number {
-  const router = useRouter();
-  const [tick, setTick] = useState({ serverNow: "", extra: 0 });
-  const { serverNow, paused } = session;
-
-  useEffect(() => {
-    if (paused) return;
-    const anchor = anchorOf(serverNow);
-    let wall = Date.now();
-    let mono = performance.now();
-    const update = () => {
-      // Se os dois relógios discordam (aparelho dormiu, hora mudou), pergunta de novo ao servidor.
-      const drift = Date.now() - wall - (performance.now() - mono);
-      wall = Date.now();
-      mono = performance.now();
-      if (Math.abs(drift) > 2000) router.refresh();
-      setTick({ serverNow, extra: performance.now() - anchor });
-    };
-    const timer = window.setInterval(update, 250);
-    return () => window.clearInterval(timer);
-  }, [serverNow, paused, router]);
-
-  const extra = !paused && tick.serverNow === serverNow ? tick.extra : 0;
-  const total = session.elapsedMs + extra;
-  return !paused && session.pomodoro ? Math.min(total, session.pomodoro.targetMs) : total;
-}
-
-// Quanto passou desde a resposta do servidor, para a contagem regressiva da pausa (o cronômetro fica parado).
-function useSince(serverNow: string, active: boolean): number {
-  const [tick, setTick] = useState({ serverNow: "", since: 0 });
-  useEffect(() => {
-    if (!active) return;
-    const anchor = anchorOf(serverNow);
-    const update = () => setTick({ serverNow, since: performance.now() - anchor });
-    const timer = window.setInterval(update, 250);
-    return () => window.clearInterval(timer);
-  }, [serverNow, active]);
-  return tick.serverNow === serverNow ? tick.since : 0;
-}
 
 // O tempo na tela: régua no cronômetro livre, mostrador no pomodoro. O aviso e a pausa automática ficam em
 // PomodoroWatcher, no layout, para valer em qualquer tela.
@@ -122,22 +69,6 @@ function Clock({ session, elapsed }: { session: OpenSession; elapsed: number }) 
       </p>
     </div>
   );
-}
-
-// Outra aba ou outro aparelho pode ter mexido na sessão: ao voltar para esta, busca o estado atual.
-function useResyncOnReturn() {
-  const router = useRouter();
-  useEffect(() => {
-    const sync = () => {
-      if (document.visibilityState === "visible") router.refresh();
-    };
-    window.addEventListener("focus", sync);
-    document.addEventListener("visibilitychange", sync);
-    return () => {
-      window.removeEventListener("focus", sync);
-      document.removeEventListener("visibilitychange", sync);
-    };
-  }, [router]);
 }
 
 const TIMER_FAILURE: NonNullable<TimerState> = NO_ANSWER;
@@ -210,7 +141,16 @@ function Stopwatch({
     ageMs: session.ageMs + (elapsed - session.elapsedMs),
   });
   const stopLabel = !alerts.needsConfirmation ? "Encerrar" : paused ? "Encerrar na pausa" : "Encerrar agora";
+  // nulo = a pessoa ainda não tocou: abre sozinho na sessão esquecida
+  const [early, setEarly] = useState<boolean | null>(null);
+  const showEarly = !paused && (early ?? alerts.longRunning);
   const duration = (ms: number) => formatMinutes(Math.floor(ms / MINUTE));
+
+  const earlyButton = !paused && (
+    <Button variant="secondary" aria-expanded={showEarly} onClick={() => setEarly(!showEarly)}>
+      Parei antes
+    </Button>
+  );
 
   return (
     <div className="space-y-4">
@@ -224,7 +164,7 @@ function Stopwatch({
           }
         />
       )}
-      <article className={cn("space-y-5 border-l-[0.375rem] py-1 pl-5", subjectColor(session.subjectColor).margin)}>
+      <article className={cn("space-y-5 ml-6 border-l-[0.375rem] py-1 pl-4 sm:ml-12", subjectColor(session.subjectColor).margin)}>
         <div>
           <p className="text-caption text-ink-muted">{paused ? "Em pausa" : "Estudando agora"}</p>
           <h2 className="wrap-break-word font-display text-title-lg">{session.subjectName}</h2>
@@ -243,9 +183,12 @@ function Stopwatch({
               <Button type="submit" size="lg" fullWidth name="operation" value={paused ? "resume" : "pause"} disabled={pending}>
                 {paused ? "Retomar" : "Pausar"}
               </Button>
-              <Button type="submit" variant="secondary" name="operation" value="stop" disabled={pending}>
-                {stopLabel}
-              </Button>
+              <div className="flex flex-wrap gap-x-7">
+                <Button type="submit" variant="secondary" name="operation" value="stop" disabled={pending}>
+                  {stopLabel}
+                </Button>
+                {earlyButton}
+              </div>
             </>
           )}
         </form>
@@ -255,90 +198,135 @@ function Stopwatch({
             Esta sessão começou há mais de 12 h. Ao encerrar, você confirma o horário {paused ? "da pausa" : "atual"}.
           </p>
         )}
-        {!paused && (
-          <details key={String(alerts.longRunning)} open={alerts.longRunning}>
-            <summary className="flex min-h-11 cursor-pointer items-center text-label text-primary-text hover:text-ink">Parei antes</summary>
-            <form {...form} className="space-y-3 pt-2">
-              <input type="hidden" name="session_id" value={session.id} />
-              <input type="hidden" name="operation" value="stop" />
-              <Field
-                label="Quando você parou?"
-                name="end_local"
-                type="datetime-local"
-                min={session.minEnd}
-                required
-                hint="O tempo depois desse horário não conta."
-              />
-              <Button type="submit" variant="secondary" disabled={pending}>
-                Encerrar nesse horário
-              </Button>
-            </form>
-          </details>
+        {session.pomodoro && earlyButton}
+        {showEarly && (
+          <form {...form} className="space-y-3">
+            <input type="hidden" name="session_id" value={session.id} />
+            <input type="hidden" name="operation" value="stop" />
+            <Field
+              label="Quando você parou?"
+              name="end_local"
+              type="datetime-local"
+              min={session.minEnd}
+              required
+              hint="O tempo depois desse horário não conta."
+            />
+            <Button type="submit" variant="secondary" disabled={pending}>
+              Encerrar nesse horário
+            </Button>
+          </form>
         )}
       </article>
     </div>
   );
 }
 
+// A matéria já vem escolhida: a última estudada. Escolher outra não inicia nada.
 function StartForm({
   groups,
   minutes,
+  last,
   timer,
 }: {
   groups: SubjectGroup[];
   minutes: PomodoroMinutes;
+  last: LastStudied | null;
   timer: TimerForm;
 }) {
   const { pending, form } = timer;
-  const first = groups[0]?.subjects[0]?.id;
+  const formRef = useRef<HTMLFormElement>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [listing, setListing] = useState(false);
+
+  const subjects = groups.flatMap((group) => group.subjects);
+  const find = (id: string | null | undefined) => subjects.find((subject) => subject.id === id);
+  const chosen = find(picked) ?? find(last?.subjectId) ?? subjects[0];
+  const isLast = chosen.id === last?.subjectId;
+
+  // a lista some ao escolher: o foco vai para o próximo passo
+  useEffect(() => {
+    if (picked) formRef.current?.querySelector<HTMLElement>("button[type=submit]")?.focus();
+  }, [picked]);
 
   return (
-    <form {...withSound(form)} className="space-y-5">
-      {groups.map((group) => (
-        <fieldset key={group.id}>
-          <legend className="pb-2 text-label text-ink-muted">{group.name}</legend>
-          {group.subjects.map((subject) => (
-            <label
-              key={subject.id}
-              className={cn(
-                "flex min-h-14 cursor-pointer items-center gap-3 border-l-[0.375rem] py-3 pl-4",
-                subjectColor(subject.color).margin,
-              )}
-            >
-              <Choice type="radio" name="subject_id" value={subject.id} defaultChecked={subject.id === first} required />
-              <span className="min-w-0 wrap-break-word font-display text-heading">{subject.name}</span>
-            </label>
+    <div className="space-y-8">
+      <form
+        ref={formRef}
+        {...withSound(form)}
+        className={cn("ml-6 space-y-5 border-l-[0.375rem] py-1 pl-4 sm:ml-12", subjectColor(chosen.color).margin)}
+      >
+        <input type="hidden" name="subject_id" value={chosen.id} />
+        <div>
+          <p className="text-caption text-ink-muted">{isLast ? "Última que você estudou" : picked ? "Escolhida agora" : "Para começar"}</p>
+          <h2 className="wrap-anywhere font-display text-title-lg">{chosen.name}</h2>
+          {isLast && <p className="text-ink-muted">{last.when}</p>}
+        </div>
+        <div className="space-y-2">
+          <label className="flex min-h-12 cursor-pointer items-center gap-3 text-body">
+            <Choice type="checkbox" name="pomodoro" value="1" />
+            <span>{`Pomodoro: ${minutes.focus} min de foco e ${minutes.rest} de pausa`}</span>
+          </label>
+          <div className="flex flex-wrap items-center gap-x-7 gap-y-2 *:first:w-full lg:*:first:w-auto">
+            <Button type="submit" size="lg" disabled={pending}>
+              {pending ? "Iniciando" : "Estudar agora"}
+            </Button>
+            {subjects.length > 1 && (
+              <Button variant="secondary" aria-expanded={listing} onClick={() => setListing(!listing)}>
+                {listing ? "Fechar a lista" : "Estudar outra matéria"}
+              </Button>
+            )}
+          </div>
+        </div>
+        <Message timer={timer} />
+      </form>
+
+      {listing && (
+        <section aria-labelledby="other-title" className="space-y-2">
+          <h2 id="other-title" className="font-display text-heading">
+            Outra matéria
+          </h2>
+          {groups.map((group) => (
+            <div key={group.id}>
+              {groups.length > 1 && <p className="py-2 text-label text-ink-muted">{group.name}</p>}
+              <ul>
+                {group.subjects
+                  .filter((subject) => subject.id !== chosen.id)
+                  .map((subject) => (
+                    <li key={subject.id} className={cn("ml-6 border-l-[0.375rem] sm:ml-12", subjectColor(subject.color).margin)}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPicked(subject.id);
+                          setListing(false);
+                        }}
+                        className="min-h-12 w-full py-3 pl-4 text-left wrap-anywhere font-display text-heading underline-offset-4 hover:underline"
+                      >
+                        {subject.name}
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            </div>
           ))}
-        </fieldset>
-      ))}
-      <label className="flex min-h-12 cursor-pointer items-center gap-3 text-body">
-        <Choice type="checkbox" name="pomodoro" value="1" />
-        <span>{`Pomodoro: ${minutes.focus} min de foco e ${minutes.rest} de pausa`}</span>
-      </label>
-      <Button type="submit" size="lg" fullWidth disabled={pending}>
-        {pending ? "Iniciando" : "Iniciar"}
-      </Button>
-    </form>
+          <p className="text-caption text-ink-muted">Tocar numa matéria escolhe, sem iniciar o cronômetro.</p>
+        </section>
+      )}
+    </div>
   );
 }
 
-// Fora do formulário de iniciar: formulários não podem ser aninhados.
-function PomodoroSettings({ minutes }: { minutes: PomodoroMinutes }) {
-  const settings = useFormAction(savePomodoro, TIMER_FAILURE);
+export function PomodoroSettings({ minutes }: { minutes: PomodoroMinutes }) {
+  const settings = useFormAction<NonNullable<TimerState>>(savePomodoro, TIMER_FAILURE);
   return (
-    <details>
-      <summary className="flex min-h-11 cursor-pointer items-center text-label text-primary-text hover:text-ink">
-        Ajustar os tempos do pomodoro
-      </summary>
-      <form key={`${minutes.focus}-${minutes.rest}`} {...settings.form} className="space-y-3 pt-2">
-        <Field inline label="Foco, em minutos" name="focus" type="number" inputMode="numeric" min={1} max={120} defaultValue={minutes.focus} required />
-        <Field inline label="Pausa, em minutos" name="rest" type="number" inputMode="numeric" min={1} max={60} defaultValue={minutes.rest} required />
-        <Message timer={settings} />
-        <Button type="submit" variant="secondary" disabled={settings.pending}>
-          Salvar tempos
-        </Button>
-      </form>
-    </details>
+    // a chave troca os valores quando o servidor confirma os novos
+    <form key={`${minutes.focus}-${minutes.rest}`} {...settings.form} className="space-y-6">
+      <Message timer={settings} />
+      <Field inline label="Foco, em minutos" name="focus" type="number" inputMode="numeric" min={1} max={120} defaultValue={minutes.focus} required />
+      <Field inline label="Pausa, em minutos" name="rest" type="number" inputMode="numeric" min={1} max={60} defaultValue={minutes.rest} required />
+      <Button type="submit" size="lg" fullWidth disabled={settings.pending}>
+        {settings.pending ? "Salvando" : "Salvar"}
+      </Button>
+    </form>
   );
 }
 
@@ -346,10 +334,12 @@ export function TimerPanel({
   session,
   groups,
   minutes,
+  last,
 }: {
   session: OpenSession | null;
   groups: SubjectGroup[];
   minutes: PomodoroMinutes;
+  last: LastStudied | null;
 }) {
   // Um estado só para as duas ações: a mensagem é sempre a da última, e sobrevive à troca de formulário.
   const timer = useFormAction<NonNullable<TimerState>>(
@@ -357,19 +347,10 @@ export function TimerPanel({
       formData.has("operation") ? changeSession(previous, formData) : startSession(previous, formData),
     TIMER_FAILURE,
   );
-  useResyncOnReturn();
 
-  return (
-    <div className="space-y-5">
-      {session ? (
-        <Stopwatch session={session} timer={timer} />
-      ) : (
-        <>
-          <Message timer={timer} />
-          <StartForm groups={groups} minutes={minutes} timer={timer} />
-          <PomodoroSettings minutes={minutes} />
-        </>
-      )}
-    </div>
+  return session ? (
+    <Stopwatch session={session} timer={timer} />
+  ) : (
+    <StartForm groups={groups} minutes={minutes} last={last} timer={timer} />
   );
 }

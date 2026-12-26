@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { EditSessionForm } from "@/components/history/edit-form";
+import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Waiting } from "@/components/ui/waiting";
 import { loadSession } from "@/lib/history/load";
@@ -13,12 +14,12 @@ type Params = Promise<{ id: string }>;
 
 export default function EditSessionPage({ params }: { params: Params }) {
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-8 px-4 py-10">
-      <PageHeader title="Editar sessão" href="/hoje" link="Cancelar" />
+    <Page>
+      <PageHeader title="Editar sessão" side={{ href: "/hoje", label: "Cancelar" }} />
       <Suspense fallback={<Waiting label="Carregando" />}>
         <Editor params={params} />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 

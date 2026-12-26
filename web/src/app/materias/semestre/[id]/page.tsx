@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ArchiveForm } from "@/components/subjects/archive-form";
 import { SemesterForm } from "@/components/subjects/forms";
+import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Waiting } from "@/components/ui/waiting";
 import { idSchema } from "@/lib/subjects/schema";
@@ -14,12 +15,12 @@ type Params = Promise<{ id: string }>;
 
 export default function EditSemesterPage({ params }: { params: Params }) {
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-8 px-4 py-10">
-      <PageHeader title="Editar semestre" href="/materias" link="Cancelar" />
+    <Page>
+      <PageHeader title="Editar semestre" side={{ href: "/materias", label: "Cancelar" }} />
       <Suspense fallback={<Waiting label="Carregando" />}>
         <Editor params={params} />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 

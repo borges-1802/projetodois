@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { SubjectIndex, SubjectMargin } from "@/components/subjects/subject-list";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Notice } from "@/components/ui/notice";
+import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { ViewSwitch } from "@/components/ui/view-switch";
 import { Waiting } from "@/components/ui/waiting";
@@ -18,12 +19,12 @@ type SearchParams = Promise<{ arquivadas?: string; erro?: string }>;
 
 export default function SubjectsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-8 px-4 py-10">
+    <Page>
       <PageHeader title="Matérias" />
       <Suspense fallback={<Waiting label="Carregando" />}>
         <SubjectList searchParams={searchParams} />
       </Suspense>
-    </main>
+    </Page>
   );
 }
 

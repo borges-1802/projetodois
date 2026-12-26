@@ -69,7 +69,7 @@ export async function saveSubject(_previous: FormState, formData: FormData): Pro
     const { error } = await supabase.from("subjects").insert(parsed.data);
     if (error) return { message: SAVE_FAILED };
   }
-  redirect("/materias");
+  redirect(id ? `/materias/${id}` : "/materias");
 }
 
 // Arquivar e desarquivar (D3: nada é apagado). O valor "archived" vem do botão, e só "1" arquiva.
