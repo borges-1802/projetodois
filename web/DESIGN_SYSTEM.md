@@ -127,6 +127,7 @@ Regras do Juntos:
 
 - Posição fixa: `user-one` à esquerda e `user-two` à direita, para as duas pessoas. O encontro dos círculos só acende (`primary`) com os dois estudando.
 - Indisponível mostra só o nome e "Status indisponível no momento.", sem tempo nem matéria, em contorno tracejado. O texto é o mesmo para qualquer causa: a tela nunca revela por que.
+- **Tempo de vocês** (`juntos/together-day.tsx`): um dia por vez, com o total e as sessões encerradas de cada pessoa. Quem ocultou as horas e quem não estudou têm a mesma tela, "Nada para mostrar neste dia.", sem total.
 - "Dar um toque" fica só para a outra pessoa, igual em qualquer status, com o retorno logo abaixo.
 
 A escolha de visual (Matérias e Juntos) fica em um cookie do aparelho (`src/lib/views.ts`), sem banco: o servidor já desenha o certo. Qualquer valor desconhecido cai no primeiro desenho.
