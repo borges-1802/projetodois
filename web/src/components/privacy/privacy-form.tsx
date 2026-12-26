@@ -30,17 +30,15 @@ export function PrivacyForm({ settings }: { settings: PrivacySettings }) {
       {error && <Notice message={error} />}
       <ul>
         {PRIVACY_ITEMS.map((item) => (
-          <li key={item.column} className="space-y-1 border-b border-line py-3">
+          <li key={item.column} className="border-b border-line py-2">
             <Switch
               label={item.label}
-              checked={shown[item.column]}
+              description={item.ready ? item.effect : `${item.effect} Ainda não existe no app, mas a escolha já fica salva.`}
+              checked={!shown[item.column]}
+              words={{ on: "Visível", off: "Oculto" }}
               disabled={pending}
-              onCheckedChange={(hidden) => change(item.column, hidden)}
+              onCheckedChange={(visible) => change(item.column, !visible)}
             />
-            <p className="pr-16 text-caption text-ink-muted">
-              {item.effect}
-              {!item.ready && " Essa parte ainda não existe no app; a escolha já fica salva."}
-            </p>
           </li>
         ))}
       </ul>

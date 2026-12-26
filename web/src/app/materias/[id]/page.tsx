@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArchiveForm } from "@/components/subjects/archive-form";
 import { SubjectForm } from "@/components/subjects/forms";
+import { PageHeader } from "@/components/ui/page-header";
+import { Waiting } from "@/components/ui/waiting";
 import { subjectColor } from "@/lib/subjects/colors";
 import { minutesToHoursField } from "@/lib/subjects/format";
 import { loadMine } from "@/lib/subjects/load";
@@ -15,14 +16,9 @@ type Params = Promise<{ id: string }>;
 
 export default function EditSubjectPage({ params }: { params: Params }) {
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-6 px-4 py-10">
-      <header className="flex items-center justify-between">
-        <h1 className="font-display text-title">Editar matéria</h1>
-        <Link href="/materias" className="inline-flex min-h-11 items-center rounded-md px-3 text-label text-ink-muted hover:bg-surface-inset">
-          Cancelar
-        </Link>
-      </header>
-      <Suspense fallback={<div className="h-40 animate-pulse rounded-md bg-surface" />}>
+    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-8 px-4 py-10">
+      <PageHeader title="Editar matéria" href="/materias" link="Cancelar" />
+      <Suspense fallback={<Waiting label="Carregando" />}>
         <Editor params={params} />
       </Suspense>
     </main>

@@ -3,22 +3,27 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { NudgeButton } from "./nudge-button";
-import { TwoSides, type TogetherSide } from "./two-sides";
+import { TogetherBook, TogetherCircles, type TogetherSide } from "./together";
+import { ViewSwitch } from "@/components/ui/view-switch";
 import type { Identity, Person } from "@/lib/juntos/identity";
 import { buildSide, type StatusRow } from "@/lib/juntos/status";
 import { createClient } from "@/lib/supabase/client";
 
-const TICK_MS = 10_000;
+const TICK_MS = 250;
 const REFRESH_MS = 60_000;
 
-export function LiveSides({ meId, people, rows }: { meId: string; people: Person[]; rows: StatusRow[] }) {
+export function LiveSides({ meId, people, rows, view }: { meId: string; people: Person[]; rows: StatusRow[]; view: 0 | 1 }) {
   const router = useRouter();
   // quanto tempo passou desde que estas linhas chegaram (relógio monotônico, não o do aparelho)
   const [clock, setClock] = useState({ rows, elapsed: 0 });
 
   useEffect(() => {
     const receivedAt = performance.now();
-    const timer = setInterval(() => setClock({ rows, elapsed: performance.now() - receivedAt }), TICK_MS);
+    const timer = setInterval(() => {
+      // só redesenha quando o segundo muda
+      const elapsed = Math.floor((performance.now() - receivedAt) / 1000) * 1000;
+      setClock((current) => (current.rows === rows && current.elapsed === elapsed ? current : { rows, elapsed }));
+    }, TICK_MS);
     return () => clearInterval(timer);
   }, [rows]);
 
@@ -62,5 +67,11 @@ export function LiveSides({ meId, people, rows }: { meId: string; people: Person
     return person.userId === meId ? withPhoto : { ...withPhoto, action: <NudgeButton to={person.userId} /> };
   };
 
-  return <TwoSides left={side("user-one")} right={side("user-two")} />;
+  const sides = { left: side("user-one"), right: side("user-two") };
+  return (
+    <ViewSwitch view="ver-juntos" label="Ver Juntos como" names={["Círculos", "Livro"]} initial={view}>
+      <TogetherCircles {...sides} />
+      <TogetherBook {...sides} />
+    </ViewSwitch>
+  );
 }

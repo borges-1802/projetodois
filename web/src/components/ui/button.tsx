@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "danger" | "nudge";
 export type ButtonSize = "md" | "lg";
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "className" | "style"> & {
@@ -11,11 +11,14 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "c
   fullWidth?: boolean;
 };
 
+// Um botão cheio por tela. Os outros são texto sublinhado, e a cor da linha diz o tipo.
+const TEXT = "text-body-strong underline decoration-2 underline-offset-6 hover:decoration-4";
+
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-on-primary hover:brightness-110",
-  secondary: "border border-line-strong bg-surface text-ink hover:bg-surface-inset",
-  ghost: "text-primary-text hover:bg-surface-inset",
-  danger: "bg-danger-tint text-danger-text hover:brightness-110",
+  primary: "rounded-md bg-primary text-on-primary hover:brightness-110 active:brightness-80",
+  secondary: cn(TEXT, "text-ink decoration-primary-text"),
+  danger: cn(TEXT, "text-danger-text decoration-danger-text"),
+  nudge: cn(TEXT, "text-ink decoration-accent"),
 };
 
 const SIZE: Record<ButtonSize, string> = {
@@ -26,10 +29,9 @@ const SIZE: Record<ButtonSize, string> = {
 // As mesmas classes servem ao botão e ao link com cara de botão (ButtonLink).
 export function buttonClasses(variant: ButtonVariant = "primary", size: ButtonSize = "md", fullWidth = false) {
   return cn(
-    "inline-flex items-center justify-center rounded-md transition disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex items-center justify-center transition disabled:cursor-not-allowed disabled:opacity-50",
     VARIANT[variant],
-    SIZE[size],
-    fullWidth && "w-full",
+    variant === "primary" ? cn(SIZE[size], fullWidth && "w-full") : "min-h-11 min-w-11 w-fit justify-start rounded-xs text-left",
   );
 }
 
