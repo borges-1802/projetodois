@@ -24,6 +24,7 @@ const SHAPE = {
     </>
   ),
   subject: text("h-7 w-3/4", "h-4 w-2/5", "mt-8 h-5 w-1/3", "h-6", "mt-8 h-5 w-1/2", "h-12"),
+  progress: text("h-3.5 w-1/3", "h-5 w-1/2", "h-6"),
   plan: (
     <>
       {text("h-6 w-3/4", "h-6")}

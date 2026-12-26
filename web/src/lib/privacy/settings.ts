@@ -32,8 +32,8 @@ export const PRIVACY_ITEMS = [
   {
     column: "hide_plan_progress",
     label: "Progresso dos planos",
-    effect: "O que você concluiu nos planos de estudo.",
-    ready: false,
+    effect: "O título dos planos e dos blocos, e quanto você concluiu. Oculto, some também o plano que você compartilhou.",
+    ready: true,
   },
 ] as const;
 

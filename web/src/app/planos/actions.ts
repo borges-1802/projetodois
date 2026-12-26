@@ -8,6 +8,8 @@ import { danger, SAVE_FAILED, warning, type NoticeMessage } from "@/lib/forms/no
 import { parsePlan, toDatabase, type Plan, type PlanProblem } from "@/lib/plans/contract";
 import type { SaveResult } from "@/lib/plans/note-saver";
 import { cleanNote, NOTE_MAX } from "@/lib/plans/note";
+import { COLUMNS, visibilitySchema, type Visibility } from "@/lib/plans/visibility";
+import { PRIVACY_ERROR } from "@/lib/privacy/settings";
 import { requireSession } from "@/lib/subjects/load";
 import { idSchema } from "@/lib/subjects/schema";
 
@@ -103,6 +105,24 @@ export async function markItem(input: MarkInput): Promise<MarkResult> {
   // toque repetido, ou a resposta anterior se perdeu: já está como a pessoa quer
   const now = await supabase.from(TABLE[kind]).select("status, updated_at").eq("id", id).eq("user_id", userId).maybeSingle();
   return now.data?.status === to ? { status: "ok", changedAt: now.data.updated_at } : { status: "changed" };
+}
+
+// UC11: o que a outra pessoa vê deste plano. O banco aplica a regra; aqui só se grava a escolha da própria pessoa.
+
+export async function setPlanVisibility(planId: string, shown: Visibility): Promise<NoticeMessage | null> {
+  const parsed = z.tuple([idSchema, visibilitySchema]).safeParse([planId, shown]);
+  if (!parsed.success) return PRIVACY_ERROR;
+  const { supabase, userId } = await requireSession();
+  const { data, error } = await supabase
+    .from("study_plans")
+    .update(COLUMNS[parsed.data[1]])
+    .eq("id", parsed.data[0])
+    .eq("user_id", userId)
+    .select("id");
+  // sem linha alterada o banco não reclama: sem esta conferência a tela diria que ocultou sem ter ocultado
+  if (error || data?.length !== 1) return PRIVACY_ERROR;
+  refresh();
+  return null;
 }
 
 // UC11: anotação privada. O banco confere o dono, o tamanho e se outra tela mudou o texto.

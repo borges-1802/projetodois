@@ -53,8 +53,8 @@ describe("avisos e tela de erro", () => {
     expect(out).not.toContain("segredo do banco");
   });
 
-  it("horas e status já valem no app; o resto ainda não", () => {
-    expect(PRIVACY_ITEMS.filter((item) => item.ready).map((item) => item.column)).toEqual(["hide_hours", "hide_status"]);
+  it("horas, status e progresso dos planos já valem no app; o resto ainda não", () => {
+    expect(PRIVACY_ITEMS.filter((item) => item.ready).map((item) => item.column)).toEqual(["hide_hours", "hide_status", "hide_plan_progress"]);
   });
 });
 

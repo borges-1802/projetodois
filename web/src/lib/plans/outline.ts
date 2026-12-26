@@ -91,9 +91,11 @@ export type Progress = { done: number; total: number; blocks: { done: number; to
 export function progressOf(plan: Block[]): Progress | null {
   const main = plan.filter((block) => block.counts_progress !== false);
   if (main.length === 0) return null;
-  const blocks = main.map((block) => ({ done: doneIn(counted(block)), total: counted(block).length }));
-  const states = main.map(blockStatus);
-  const [done, studying, pending] = (["done", "studying", "pending"] as const).map((status) => states.filter((s) => s === status).length);
+  return summaryOf(main.map((block) => ({ status: blockStatus(block), done: doneIn(counted(block)), total: counted(block).length })));
+}
+
+export function summaryOf(blocks: { status: Status; done: number; total: number }[]): Progress {
+  const [done, studying, pending] = (["done", "studying", "pending"] as const).map((status) => blocks.filter((block) => block.status === status).length);
   const parts = [
     done && count(done, "bloco concluído", "blocos concluídos"),
     studying && (done ? `${studying} em estudo` : `${count(studying, "bloco", "blocos")} em estudo`),
@@ -102,7 +104,7 @@ export function progressOf(plan: Block[]): Progress | null {
   return {
     done: blocks.reduce((sum, block) => sum + block.done, 0),
     total: blocks.reduce((sum, block) => sum + block.total, 0),
-    blocks,
+    blocks: blocks.map(({ done, total }) => ({ done, total })),
     summary: `${parts.join(", ").replace(/, ([^,]*)$/, " e $1")}.`,
   };
 }
